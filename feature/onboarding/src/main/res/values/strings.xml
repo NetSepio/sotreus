@@ -28,7 +28,7 @@
     <string name="perm_optional_suffix">· optional</string>
     <string name="perm_notifications_body">A status notice while observation runs in the background.</string>
     <string name="perm_not_asked">Not asked now</string>
-    <string name="perm_not_asked_body">Bluetooth advertise — only if you turn on Nearby presence. Background location — not used in this version.</string>
+    <string name="perm_not_asked_body">Bluetooth advertise — only if you turn on Nearby presence. Background location — only to share this phone\'s position on the mesh, in Mesh mode.</string>
     <string name="perm_grant">Grant permissions</string>
     <string name="perm_not_now">Not now</string>
     <string name="perm_granted">Granted</string>

@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Hrvatski",
   "languageTag": "hr",
-  "writtenFor": "1.3.1",
+  "writtenFor": "1.3.2",
   "strings": {
     "nav_now": "Sad",
     "nav_settings": "Postavke",
@@ -180,6 +180,7 @@
     "status_off": "ugašen",
     "status_retrying": "ponavljam",
     "kv_granted": "odobreno",
+    "kv_radio_off": "radio isključen",
     "kv_scan_no": "Ne",
     "kv_last_fix": "Zadnji položaj",
     "used_places": "Mjesta",

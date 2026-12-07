@@ -1,5 +1,5 @@
 /*
- * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 60c8ecc).
+ * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 9e947a0).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
  * Modified for Sotreus: package renamed.
  */
@@ -124,6 +124,32 @@ object DeviceExplain {
         }
     }.joinToString(" ")
 
+    /** Lines for the live radio page, Share as text, and one-radio AI Export. */
+    fun advertisementMeta(facts: RadioFacts): List<Pair<String, String>> {
+        val lines = ArrayList<Pair<String, String>>(3)
+        facts.advertisingSid?.let { sid ->
+            lines += LanguageText.text("ui.advertising.set") to sid.toString()
+        }
+        facts.legacyAdvertising?.let { legacy ->
+            val value = if (legacy) "ui.advertising.legacy" else "ui.advertising.extended"
+            lines += LanguageText.text("ui.advertising.type") to LanguageText.text(value)
+        }
+        facts.advertisementCutShort?.let { cut ->
+            val value = if (cut) "ui.advertisement.cut.short" else "ui.advertisement.complete"
+            lines += LanguageText.text("ui.advertisement.data") to LanguageText.text(value)
+        }
+        return lines
+    }
+
+    /** Live Radio PHY line. Unused stays off this line. A blank means Android did not say. */
+    fun radioPhy(primary: String?, secondary: String?): String? {
+        val phys = listOfNotNull(primary, secondary)
+            .filter { it != RadioFacts.PHY_UNUSED }
+            .distinct()
+        if (phys.isEmpty()) return null
+        return phys.joinToString(" / ") { phyExplain(it) }
+    }
+
     fun phyExplain(label: String): String = when {
         label.contains("Coded") -> tx("explain.phy.coded", mapOf("label" to label))
         label.contains("2M") -> tx("explain.phy.2m", mapOf("label" to label))
@@ -236,6 +262,7 @@ object DeviceExplain {
         if (name.isNullOrBlank() || name.equals("Unknown", true)) return null
         val n = name.lowercase()
         val (bucket, label, w) = when {
+            "hearing aid" in n -> Triple("hearing-aid", name, 8)
             "ear" in n || "headphone" in n || "headset" in n || "hearable" in n || "hearing" in n ->
                 Triple("audio-personal", tx("explain.earbuds"), 7)
             "speaker" in n || "loudspeaker" in n || "hifi" in n ->
@@ -352,7 +379,7 @@ object DeviceExplain {
                 n == "bose" ->
                     Hint("audio-personal", "Bose headphones or a speaker", matched(raw), 7)
                 n == "garmin" ->
-                    Hint("watch", "a Garmin watch or inReach", matched(raw), 7)
+                    Hint("watch", "a Garmin watch, inReach, or dezl", matched(raw), 7)
                 n == "amazon" ->
                     Hint("speaker", "an Echo, Fire, or other Amazon radio", matched(raw), 6)
                 n == "fitbit" ->
@@ -468,7 +495,7 @@ object DeviceExplain {
                 n == "askey" ->
                     Hint("ap", "an Askey ISP / 5G gateway", matched(raw), 6)
                 n == "calix" ->
-                    Hint("ap", "a Calix fiber gateway", matched(raw), 6)
+                    Hint("ap", "a Calix fiber gateway or GigaSpire", matched(raw), 6)
                 n == "nokia" ->
                     Hint("ap", "a Nokia Solutions and Networks gateway", matched(raw), 6)
                 n == "airties" ->
@@ -612,7 +639,7 @@ object DeviceExplain {
                 n == "rivian" ->
                     Hint("vehicle", "a Rivian vehicle, phone key, or sensor", matched(raw), 7)
                 n == "ford" ->
-                    Hint("vehicle", "a Ford or Lincoln vehicle or phone-as-key", matched(raw), 7)
+                    Hint("vehicle", "a Ford or Lincoln vehicle, phone-as-key, or SYNC hotspot", matched(raw), 7)
                 n == "honda" ->
                     Hint("vehicle", "a Honda or Acura vehicle or phone-as-key", matched(raw), 7)
                 n == "hyundai" ->
@@ -638,13 +665,13 @@ object DeviceExplain {
                 n == "hp" ->
                     Hint("printer", "an HP printer", matched(raw), 6)
                 n == "epson" ->
-                    Hint("printer", "an Epson EcoTank or WorkForce printer", matched(raw), 6)
+                    Hint("printer", "an Epson EcoTank, Expression, or WorkForce printer", matched(raw), 6)
                 n == "lg webos tv" ->
                     Hint("tv", "an LG webOS TV", matched(raw), 7)
                 n == "roku" ->
                     Hint("tv", "a Roku streaming stick or Roku TV (often a hidden Wi-Fi Direct remote AP)", matched(raw), 7)
                 n == "samsung appliance" ->
-                    Hint("iot", "a Samsung fridge, range, oven, or cooktop (setup AP)", matched(raw), 6)
+                    Hint("iot", "a Samsung fridge, range, oven, washer, dryer, or cooktop (setup AP)", matched(raw), 6)
                 n == "ecowater" ->
                     Hint("iot", "an EcoWater water softener (setup AP)", matched(raw), 6)
                 n == "nespresso" ->

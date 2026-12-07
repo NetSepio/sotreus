@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Norsk",
   "languageTag": "nb",
-  "writtenFor": "1.3.1",
+  "writtenFor": "1.3.2",
   "strings": {
     "nav_now": "Nå",
     "nav_settings": "Innstillinger",
@@ -180,6 +180,7 @@
     "status_off": "av",
     "status_retrying": "prøver",
     "kv_granted": "gitt",
+    "kv_radio_off": "radio av",
     "kv_scan_no": "Nei",
     "kv_last_fix": "Siste fix",
     "used_places": "Steder",

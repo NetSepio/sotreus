@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Български",
   "languageTag": "bg",
-  "writtenFor": "1.3.1",
+  "writtenFor": "1.3.2",
   "strings": {
     "nav_now": "Сега",
     "nav_settings": "Настройки",
@@ -189,6 +189,7 @@
     "status_off": "изкл.",
     "status_retrying": "опитвам пак",
     "kv_granted": "дадено",
+    "kv_radio_off": "радио изкл.",
     "kv_scan_no": "Не",
     "kv_last_fix": "Последна позиция",
     "used_places": "Места",

@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Ελληνικά",
   "languageTag": "el",
-  "writtenFor": "1.3.1",
+  "writtenFor": "1.3.2",
   "strings": {
     "nav_now": "Τώρα",
     "nav_settings": "Ρυθμίσεις",
@@ -189,6 +189,7 @@
     "status_off": "εκτός",
     "status_retrying": "ξαναπροσπαθεί",
     "kv_granted": "δόθηκε",
+    "kv_radio_off": "ραδιο κλειστό",
     "kv_scan_no": "Όχι",
     "kv_last_fix": "Τελευταίο fix",
     "used_places": "Μέρη",

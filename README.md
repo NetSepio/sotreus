@@ -215,9 +215,9 @@ Session exports offer JSON, GeoJSON and ATAK Mission Packages. The default coars
 and times and salts identifiers per export. Radio hear points describe this phone's position;
 Remote ID advertised aircraft/operator positions are labelled separately and remain unverified.
 
-**Settings → Language packs** offers 26 partial community translations and a Sotreus English
+**Settings → Language packs** offers 27 partial community translations and a Sotreus English
 template for local imports. Missing or incompatible entries stay English. **Signatures** supports
-reviewing/importing packs and restoring bundled catalog 118 without replacing vendor data.
+reviewing/importing packs and restoring bundled catalog 141 without replacing vendor data.
 Imports read `radio-signatures` files (RSI-1, `.rsi`) and older Fieldwatch JSON; exports are RSI-1.
 Online map consent is separate from manual vendor lookup consent. OpenFreeMap map areas and the
 requester's IP are visible to the map service when enabled; see its

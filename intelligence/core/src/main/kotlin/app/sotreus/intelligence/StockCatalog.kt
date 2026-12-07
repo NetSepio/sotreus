@@ -6,7 +6,7 @@ import app.sotreus.intelligence.fieldwatch.Fleet
 /** The signature catalog bundled with this version, built once. */
 object StockCatalog {
     /** Fieldwatch's catalog number for [DefaultCatalog]. */
-    const val VERSION = 118
+    const val VERSION = 141
 
     val fleets: List<Fleet> by lazy(DefaultCatalog::fleets)
 

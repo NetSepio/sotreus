@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Português",
   "languageTag": "pt",
-  "writtenFor": "1.3.1",
+  "writtenFor": "1.3.2",
   "strings": {
     "nav_now": "Agora",
     "nav_settings": "Definições",
@@ -182,6 +182,7 @@
     "status_off": "fora",
     "status_retrying": "a repetir",
     "kv_granted": "concedida",
+    "kv_radio_off": "rádio desligado",
     "kv_scan_no": "Não",
     "kv_last_fix": "Último ponto",
     "used_places": "Locais",

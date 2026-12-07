@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Italiano",
   "languageTag": "it",
-  "writtenFor": "1.3.1",
+  "writtenFor": "1.3.2",
   "strings": {
     "nav_now": "Ora",
     "nav_settings": "Impostazioni",
@@ -177,6 +177,7 @@
     "status_off": "spento",
     "status_retrying": "nuovo tentativo",
     "kv_granted": "concesso",
+    "kv_radio_off": "radio spenta",
     "kv_last_fix": "Ultimo fix",
     "used_places": "Luoghi",
     "used_finder_tags": "Localizzatori",

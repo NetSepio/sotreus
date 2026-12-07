@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Shqip",
   "languageTag": "sq",
-  "writtenFor": "1.3.1",
+  "writtenFor": "1.3.2",
   "strings": {
     "nav_now": "Tani",
     "nav_settings": "Cilësimet",
@@ -179,6 +179,7 @@
     "status_off": "fikur",
     "status_retrying": "riprovon",
     "kv_granted": "dhënë",
+    "kv_radio_off": "radio fikur",
     "kv_scan_no": "Jo",
     "kv_last_fix": "Fiksimi i fundit",
     "used_places": "Vende",

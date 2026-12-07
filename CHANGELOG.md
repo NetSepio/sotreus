@@ -2,6 +2,51 @@
 
 All notable changes to Sotreus Android. Versions follow `versionName` in `app/build.gradle.kts`.
 
+## 1.3.2 — 2026-12-08
+
+Brings the signature catalog, the matching engine and the advertisement decoders up to Fieldwatch
+1.2.5 (upstream commit `9e947a0`).
+
+### Added
+
+- Signature catalog 141 (from 118): 96 new device families and new names on existing ones, among
+  them hearing aids (Starkey, Phonak, Widex, and any radio that advertises a hearing-aid appearance
+  or the Hearing Access service), vehicle and equipment telematics (Teltonika, CalAmp, Pacific Track,
+  Maxtrack, Komatsu, Caterpillar), fitness equipment, payment readers, camera setup networks (VIGI,
+  Amcrest, CloudEdge, Kasa Cam, YCC365) and the Contixo F22 drone. Meshtastic also matches its
+  service UUID, so a renamed node is recognised. Find My is now called "AirTag / Find My". No row is
+  removed; signatures you added stay.
+- A signature rule can match a Bluetooth appearance; a category code also matches its
+  subcategories. Signature files in the older Fieldwatch format leave that rule out so older readers
+  still open them; RSI-1 files keep it.
+- Owner status for Find My tags: the decoded line on Now and the radio page's Decoded table say
+  "Owner seen recently", "Owner not seen in the current key window" or, for the short form, "Often
+  near owner"; the radio page adds that the short form is not certain.
+- A Bluetooth radio's page shows, while the radio is in range, its PHY, the advertising set, whether
+  the advertisement was legacy or extended, and whether Android delivered it complete or cut short.
+  Nothing new is stored.
+- Japanese language pack. Fieldwatch marks its wording as an AI draft that has not been reviewed.
+
+### Changed
+
+- Separated finder tags follows a Find My tag that says its owner was not seen at any advertisement
+  length except the short form; "Owner seen recently" stops the count. The 30 minutes and three
+  places stay.
+- The test alert phrase uses the new "AirTag / Find My" name.
+- The 27 community packs are rebuilt from Fieldwatch 1.2.5 (about 200–220 lines each).
+- Build logic compiles Kotlin for Java 17, matching its Java target.
+- Bump the Android version to 1.3.2 (code 11). No database change.
+
+### Fixed
+
+- A Find My tag's page showed no decoded rows; it now shows the owner status.
+- On Android 9 to 12, Now's "Radios not available" card named Nearby permissions that version does
+  not have. It now names only the permissions the phone asks for: Location up to Android 11, Nearby
+  devices and Location on Android 12.
+- The permission screen said background location is not used. It now says it is asked for only to
+  share this phone's position on the mesh, in Mesh mode.
+- `ChromeLines.kt`, ported from Fieldwatch, now carries the MIT notice.
+
 ## 1.3.1 — 2026-11-24
 
 Brings the signature catalog, the matching engine and the advertisement decoders up to Fieldwatch

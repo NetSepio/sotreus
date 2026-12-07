@@ -80,7 +80,7 @@ updating the prior e71b9b2 import selectively rather than replacing Sotreus' rad
 
 | Priority | Recommendation implemented | Sotreus integration |
 |---|---|---|
-| High | Catalog and recognition corrections | Catalog 118 (since 1.3.1), narrowed Flock tests, current Chipolo matching, Polar/GoPro disambiguation, richer payload decoders |
+| High | Catalog and recognition corrections | Catalog 141 (since 1.3.2), narrowed Flock tests, current Chipolo matching, Polar/GoPro disambiguation, richer payload decoders |
 | High | Scanner recovery and callback isolation | Radio/provider broadcasts, Location off/on quiet window, malformed record/callback guards, foreground session restoration |
 | Medium | Local crash recovery | Java/native exit notes where available, redaction, copy/Continue gate, no automatic upload |
 | Medium | Seven-day tracker stops | Separate opt-in, public finder address or explicit UAS ID, two samples, accurate nonmock fixes, eight stops/400 identifiers, deletion and retention |
@@ -88,7 +88,7 @@ updating the prior e71b9b2 import selectively rather than replacing Sotreus' rad
 | Optional | GNSS health | One-minute calibration, no-coordinate profile, receiver pause handling, sensitivity and optional side checks, session notes |
 | Optional | Route maps and smoothing | In-memory GPS path, saved-route view, offline blank map, explicit online tile consent, recenter/zoom/pan |
 | Optional | GeoJSON/ATAK | Privacy choices applied to all geometries and identifiers, escaped CoT/KML, bounded saved routes |
-| Optional | Language packs | 26 partial community packs, English fallback/template, bounded local imports with key/printf validation |
+| Optional | Language packs | 27 partial community packs, English fallback/template, bounded local imports with key/printf validation |
 | Integration | Existing imported components | Pairing/name/Wi-Fi flood evidence, decoded states and signature pack management are now surfaced |
 
 Preserved: the 23 October IEEE/Nordic vendor database, longest-prefix local lookup, manual keyless
@@ -162,6 +162,37 @@ earlier debug build (labelled 1.2.0, schema 14) and its data kept:
 
 Not checked: an upgrade from the released 1.3.0 package, the other decoders against known devices,
 Remote ID, the opt-in features in use, the location-type fallback, and the Edge (out of reach).
+
+## Version 1.3.2 integration
+
+Synced from Fieldwatch `60c8ecc` (1.2.2, catalog 118) to `9e947a0` (1.2.5, catalog 141).
+
+| Area | Sotreus integration |
+|---|---|
+| Catalog and engine | Catalog 141 (96 new rows, none removed); Bluetooth appearance rule; older-format signature files leave it out |
+| Finder tags | Find My owner status on Now and the radio page; Separated finder tags follows Find My at every length except the short form |
+| Bluetooth radio page | PHY, advertising set, legacy or extended, complete or cut short, while the radio is in range; not stored |
+| Languages | Japanese (an upstream AI draft); 27 community packs rebuilt |
+| Held | Ignore tags that pass by (rule ported, kept off), owner filters, candidate export, collection history, alert voice Wi-Fi names |
+
+**1,060 Gradle test executions** and **10 Python tests** passed with zero failures, with lint, both
+debug APKs and the generic release R8 step. No database change.
+
+Checked on a Huawei MHA-AL00 (Android 9) on 2026-12-08, with a fresh install of the generic debug
+build (no earlier data on the phone):
+
+| Check | Observed result |
+|---|---|
+| Install and first start | Version 1.3.2, schema 15; welcome, permission screen and Location prompt; no crash or ANR |
+| Scanning | Bluetooth and Wi-Fi results within a minute; 46 radios listed |
+| Signatures | Catalog 141 with 460 signatures |
+| Find My owner status | Now row ends "Often near owner"; the radio page's Decoded radio evidence reads "Find My — Often near owner. This is not certain."; the signature reads "AirTag / Find My" |
+| Advertisement details | Radio metadata lists Radio PHY LE 1M, Advertising type Legacy, Advertisement data Complete |
+| Japanese | Selectable, 212 translated entries, no crash; switched back to English |
+
+Not checked: an upgrade over existing data (the Seeker was not connected), the solanaMobile build,
+the "Owner seen recently" and "Owner not seen" states (only the short form was in range), the
+appearance rule against a hearing aid, Separated finder tags in use, and the Edge.
 
 ## Field test matrix before release
 

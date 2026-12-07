@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Suomi",
   "languageTag": "fi",
-  "writtenFor": "1.3.1",
+  "writtenFor": "1.3.2",
   "strings": {
     "nav_now": "Nyt",
     "nav_settings": "Asetukset",
@@ -181,6 +181,7 @@
     "status_off": "pois",
     "status_retrying": "uudestaan",
     "kv_granted": "myönnetty",
+    "kv_radio_off": "radio pois",
     "kv_scan_no": "Ei",
     "kv_last_fix": "Viimeisin fix",
     "used_places": "Paikat",

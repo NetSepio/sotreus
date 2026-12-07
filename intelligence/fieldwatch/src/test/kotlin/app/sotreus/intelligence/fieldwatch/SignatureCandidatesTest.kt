@@ -1,7 +1,7 @@
 /*
- * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 60c8ecc).
+ * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 9e947a0).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
- * Modified for Sotreus: package renamed; tests for unported LogReplay removed.
+ * Modified for Sotreus: package renamed; tests for unported LogReplay and CandidateExport removed.
  */
 package app.sotreus.intelligence.fieldwatch
 
@@ -251,6 +251,55 @@ class SignatureCandidatesTest {
         val hits = engine.match(listOf(a.toSighting(), b.toSighting()), listOf(fleet))
         assertTrue(hits.getValue(a.key).contains(fleet.id))
         assertTrue(hits.getValue(b.key).contains(fleet.id))
+    }
+
+    @Test
+    fun familiesKeepEachRadio() {
+        val seen = 1_700_000_000_000L
+        val heard = 1_700_000_060_000L
+        val here = 37.123456
+        val there = -122.654321
+        val uuid = "802A0000-4EF4-4E59-B573-2BED4A4AC159"
+        val a = wifi("00:11:22:33:44:66", "H2O-0a1c8e22b400").copy(
+            channel = 11,
+            frequencyMhz = 2462,
+            firstSeen = seen,
+            lastSeen = heard,
+            latitude = here,
+            longitude = there,
+        )
+        val b = wifi("00:11:22:33:44:55", "H2O-047bcbd11400").copy(
+            channel = 6,
+            frequencyMhz = 2437,
+            firstSeen = seen,
+            lastSeen = heard,
+            latitude = here,
+            longitude = there,
+        )
+        val c = ble("F2:11:22:33:44:02", "").copy(
+            manufacturerId = 0x00BA,
+            manufacturerDataHex = "A1FF00",
+            serviceUuids = listOf(uuid),
+            firstSeen = seen,
+            lastSeen = heard,
+            latitude = here,
+            longitude = there,
+        )
+        val d = ble("F2:11:22:33:44:01", "").copy(
+            manufacturerId = 0x00BA,
+            manufacturerDataHex = "A1B2C3",
+            serviceUuids = listOf(uuid),
+            firstSeen = seen,
+            lastSeen = heard,
+            latitude = here,
+            longitude = there,
+        )
+        val report = SignatureCandidates.analyze(listOf(a, b, c, d), emptyList(), engine)
+        val wifiFamily = report.families.single { it.radioKind == RadioKind.WIFI }
+        val bleFamily = report.families.single { it.radioKind == RadioKind.BLE }
+        assertEquals(listOf(b.mac, a.mac), wifiFamily.radios.map { it.mac }.sorted())
+        assertEquals(listOf(d.mac, c.mac), bleFamily.radios.map { it.mac }.sorted())
+
     }
 
     private fun wifi(

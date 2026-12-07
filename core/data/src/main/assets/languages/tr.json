@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Türkçe",
   "languageTag": "tr",
-  "writtenFor": "1.3.1",
+  "writtenFor": "1.3.2",
   "strings": {
     "nav_now": "Şimdi",
     "nav_settings": "Ayarlar",
@@ -189,6 +189,7 @@
     "status_off": "kapalı",
     "status_retrying": "yeniden deniyor",
     "kv_granted": "verildi",
+    "kv_radio_off": "radyo kapalı",
     "kv_scan_no": "Hayır",
     "kv_last_fix": "Son fix",
     "used_places": "Yerler",

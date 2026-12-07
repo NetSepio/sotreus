@@ -1,5 +1,5 @@
 /*
- * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 60c8ecc).
+ * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 9e947a0).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
  * Modified for Sotreus: package renamed.
  */
@@ -23,14 +23,46 @@ data class ServiceDataRecord(
 
 data class RadioFacts(
     val txPowerDbm: Int? = null,
+    /**
+     * Transmit power from this scan result, in dBm.
+     * 0 is a real value. Null means Android reported none.
+     * The power byte inside the advertisement stays on [txPowerDbm] when this is null.
+     */
+    val scanTxPowerDbm: Int? = null,
     val advFlags: Int? = null,
     val appearance: Int? = null,
     val addressType: String? = null,
     val advertisingIntervalMs: Double? = null,
     val periodicIntervalMs: Double? = null,
+    /**
+     * Periodic interval in Android's 1.25 ms units, for this advertisement.
+     * Null when Android reported none. [periodicIntervalMs] is this times 1.25.
+     * This stays on the logged hear. The session merge does not keep it.
+     */
+    val periodicIntervalRaw: Int? = null,
+    /**
+     * Nanoseconds since boot for this scan result, as decimal text.
+     * Null on Wi-Fi. This stays on the logged hear. The session merge does not keep it.
+     */
+    val elapsedNs: String? = null,
+    /**
+     * True when this scan result included a scan record.
+     * False when Android gave the result and no record. Null on Wi-Fi.
+     * This stays on the logged hear. The session merge does not keep it.
+     */
+    val scanRecordPresent: Boolean? = null,
     val connectable: Boolean? = null,
     val primaryPhy: String? = null,
     val secondaryPhy: String? = null,
+    /** Android advertising set. 0 is a real set. Null means Android reported none. */
+    val advertisingSid: Int? = null,
+    /** True for a legacy advertisement, false for extended. Null when Android did not say. */
+    val legacyAdvertising: Boolean? = null,
+    /**
+     * True once any advertisement this session was cut short.
+     * False means the advertisements reported so far were complete.
+     */
+    val advertisementCutShort: Boolean? = null,
     val deviceClass: Int? = null,
     val wifiStandard: String? = null,
     val channelWidth: String? = null,
@@ -57,18 +89,30 @@ data class RadioFacts(
 ) {
     fun merge(newer: RadioFacts): RadioFacts = copy(
         txPowerDbm = newer.txPowerDbm ?: txPowerDbm,
+        scanTxPowerDbm = newer.scanTxPowerDbm ?: scanTxPowerDbm,
         advFlags = newer.advFlags ?: advFlags,
         appearance = newer.appearance ?: appearance,
         addressType = newer.addressType ?: addressType,
         advertisingIntervalMs = newer.advertisingIntervalMs ?: advertisingIntervalMs,
         periodicIntervalMs = newer.periodicIntervalMs ?: periodicIntervalMs,
+        periodicIntervalRaw = null,
+        elapsedNs = null,
+        scanRecordPresent = null,
         // Scan responses report not connectable; keep Yes once any ad was.
         connectable = when {
             connectable == true || newer.connectable == true -> true
             else -> newer.connectable ?: connectable
         },
-        primaryPhy = newer.primaryPhy ?: primaryPhy,
-        secondaryPhy = newer.secondaryPhy ?: secondaryPhy,
+        // Unused is a real answer on that hear. It does not clear a PHY already seen.
+        primaryPhy = newer.primaryPhy?.takeUnless { it == PHY_UNUSED } ?: primaryPhy,
+        secondaryPhy = newer.secondaryPhy?.takeUnless { it == PHY_UNUSED } ?: secondaryPhy,
+        advertisingSid = newer.advertisingSid ?: advertisingSid,
+        legacyAdvertising = newer.legacyAdvertising ?: legacyAdvertising,
+        // A later complete advertisement does not restore bytes Android already cut.
+        advertisementCutShort = when {
+            advertisementCutShort == true || newer.advertisementCutShort == true -> true
+            else -> newer.advertisementCutShort ?: advertisementCutShort
+        },
         deviceClass = newer.deviceClass ?: deviceClass,
         wifiStandard = newer.wifiStandard ?: wifiStandard,
         channelWidth = newer.channelWidth ?: channelWidth,
@@ -93,6 +137,9 @@ data class RadioFacts(
 
     companion object {
         val Empty = RadioFacts()
+
+        /** Secondary PHY when Android reports none. A blank PHY means Android did not say. */
+        const val PHY_UNUSED = "unused"
     }
 }
 

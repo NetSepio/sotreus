@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Latviešu",
   "languageTag": "lv",
-  "writtenFor": "1.3.1",
+  "writtenFor": "1.3.2",
   "strings": {
     "nav_now": "Tagad",
     "nav_settings": "Iestatījumi",
@@ -181,6 +181,7 @@
     "status_off": "izsl.",
     "status_retrying": "mēģina",
     "kv_granted": "piešķirts",
+    "kv_radio_off": "radio izslēgts",
     "kv_scan_no": "Nē",
     "kv_last_fix": "Pēdējā fiksācija",
     "used_places": "Vietas",

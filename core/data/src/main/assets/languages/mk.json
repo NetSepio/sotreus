@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Македонски",
   "languageTag": "mk",
-  "writtenFor": "1.3.1",
+  "writtenFor": "1.3.2",
   "strings": {
     "nav_now": "Сега",
     "nav_settings": "Нагодувања",
@@ -189,6 +189,7 @@
     "status_off": "искл.",
     "status_retrying": "се обидува",
     "kv_granted": "доделено",
+    "kv_radio_off": "радио искл.",
     "kv_scan_no": "Не",
     "kv_last_fix": "Последен фикс",
     "used_places": "Места",

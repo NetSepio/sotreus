@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Svenska",
   "languageTag": "sv",
-  "writtenFor": "1.3.1",
+  "writtenFor": "1.3.2",
   "strings": {
     "nav_now": "Nu",
     "nav_settings": "Inställningar",
@@ -178,6 +178,7 @@
     "status_off": "av",
     "status_retrying": "försöker",
     "kv_granted": "beviljad",
+    "kv_radio_off": "radio av",
     "kv_scan_no": "Nej",
     "kv_last_fix": "Senaste fix",
     "used_places": "Platser",

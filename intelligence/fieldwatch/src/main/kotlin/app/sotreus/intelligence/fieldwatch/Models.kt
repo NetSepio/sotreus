@@ -2,7 +2,8 @@
  * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit e71b9b2).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
  * Modified for Sotreus: package renamed; TAK default constants inlined (TAK publishing not ported).
- * Signature rules, classes, serializers, UUID forms and Remote ID fields from upstream commit 60c8ecc.
+ * Signature rules, classes, serializers, UUID forms and Remote ID fields from upstream commit 60c8ecc;
+ * the appearance rule and baseline-file rule kinds from upstream commit 9e947a0.
  */
 package app.sotreus.intelligence.fieldwatch
 
@@ -247,11 +248,11 @@ fun spokenWatchPhrase(
     }
 }
 
-/** Test alert uses a Finder-tags / AirTags example so you can hear the mix without a live hit. */
+/** Test alert uses a finder-tags / AirTag example so you can hear the mix without a live hit. */
 fun testWatchPhrase(what: AlertVoiceWhat): String = when (what) {
     AlertVoiceWhat.CLASS -> SignatureClass.FINDER.speechLabel()
-    AlertVoiceWhat.SIGNATURE -> speakableWatchName("Find My (AirTag or other Apple)")
-    AlertVoiceWhat.BOTH -> "${SignatureClass.FINDER.speechLabel()}, ${speakableWatchName("Find My (AirTag or other Apple)")}"
+    AlertVoiceWhat.SIGNATURE -> speakableWatchName("AirTag / Find My")
+    AlertVoiceWhat.BOTH -> "${SignatureClass.FINDER.speechLabel()}, ${speakableWatchName("AirTag / Find My")}"
 }
 
 @Serializable
@@ -295,7 +296,28 @@ enum class RuleKind {
     RADIO_KIND,
     HIDDEN_SSID,
     VENDOR_IE_OUI,
+    /** GAP appearance. [MatchRule.text] is the hex code. A code ending in 00 matches that category. */
+    APPEARANCE,
 }
+
+/**
+ * RSI-1 Appendix B. A baseline file (format fieldwatch-signatures) must not
+ * use any other rule kind. A conforming reader of a radio-signatures file
+ * skips a kind it does not know and still reads the rest.
+ */
+val BASELINE_RULE_KINDS: Set<RuleKind> = setOf(
+    RuleKind.OUI,
+    RuleKind.MAC_PREFIX,
+    RuleKind.NAME_CONTAINS,
+    RuleKind.NAME_GLOB,
+    RuleKind.SERVICE_UUID,
+    RuleKind.SERVICE_DATA,
+    RuleKind.MANUFACTURER_ID,
+    RuleKind.MANUFACTURER_DATA,
+    RuleKind.RADIO_KIND,
+    RuleKind.HIDDEN_SSID,
+    RuleKind.VENDOR_IE_OUI,
+)
 
 internal object RuleKindSerializer : KSerializer<RuleKind> {
     override val descriptor: SerialDescriptor =
@@ -361,7 +383,9 @@ fun MatchRule.couldMatchBle(): Boolean {
     if (foreign != null) return false
     return when (kind) {
         RuleKind.HIDDEN_SSID, RuleKind.VENDOR_IE_OUI -> false
-        RuleKind.SERVICE_UUID, RuleKind.SERVICE_DATA, RuleKind.MANUFACTURER_ID, RuleKind.MANUFACTURER_DATA -> true
+        RuleKind.SERVICE_UUID, RuleKind.SERVICE_DATA, RuleKind.MANUFACTURER_ID, RuleKind.MANUFACTURER_DATA,
+        RuleKind.APPEARANCE,
+        -> true
         RuleKind.RADIO_KIND -> radio != RadioKind.WIFI
         else -> radio != RadioKind.WIFI
     }
@@ -379,6 +403,7 @@ fun MatchRule.appliesTo(kind: RadioKind): Boolean {
     return when (this.kind) {
         RuleKind.SERVICE_UUID, RuleKind.SERVICE_DATA,
         RuleKind.MANUFACTURER_ID, RuleKind.MANUFACTURER_DATA,
+        RuleKind.APPEARANCE,
         -> kind == RadioKind.BLE
         RuleKind.HIDDEN_SSID, RuleKind.VENDOR_IE_OUI -> kind == RadioKind.WIFI
         else -> true
@@ -397,6 +422,15 @@ fun Fleet.visibleOnPhone(): Boolean {
 fun Fleet.exportId(): String {
     val prefix = "$publisher:"
     return if (publisher.isNotEmpty() && id.startsWith(prefix)) id.removePrefix(prefix) else id
+}
+
+/**
+ * Baseline file view. Drops a rule kind Appendix B does not name, so a phone
+ * on 1.1.44 still loads the file. The radio-signatures export keeps those rules.
+ */
+fun Fleet.forBaselineFile(): Fleet {
+    val kept = rules.filter { it.foreign == null && it.kind in BASELINE_RULE_KINDS }
+    return if (kept.size == rules.size) this else copy(rules = kept)
 }
 
 /** Phone export. Built-in rows with no publisher yet are fieldwatch. Custom rows stay blank. */

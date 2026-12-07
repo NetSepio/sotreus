@@ -1,5 +1,5 @@
 /*
- * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 60c8ecc).
+ * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 9e947a0).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
  * Modified for Sotreus: package renamed.
  */
@@ -25,6 +25,46 @@ class RadioFactsTest {
         val first = RadioFacts(connectable = false)
         val again = RadioFacts(connectable = false)
         assertEquals(false, first.merge(again).connectable)
+    }
+
+    @Test
+    fun advertisingSetKeepsZeroAndALaterSetReplacesIt() {
+        val none = RadioFacts()
+        val zero = RadioFacts(advertisingSid = 0)
+        assertEquals(0, none.merge(zero).advertisingSid)
+        assertEquals(0, zero.merge(RadioFacts()).advertisingSid)
+        assertEquals(3, zero.merge(RadioFacts(advertisingSid = 3)).advertisingSid)
+    }
+
+    @Test
+    fun legacyFollowsTheNewestReportAndAMissingReportDoesNotClearIt() {
+        val legacy = RadioFacts(legacyAdvertising = true)
+        val extended = RadioFacts(legacyAdvertising = false)
+        assertEquals(false, legacy.merge(extended).legacyAdvertising)
+        assertEquals(true, extended.merge(legacy).legacyAdvertising)
+        assertEquals(false, extended.merge(RadioFacts()).legacyAdvertising)
+        assertNull(RadioFacts().merge(RadioFacts()).legacyAdvertising)
+    }
+
+    @Test
+    fun cutShortStaysOnceAnyAdvertisementWasCut() {
+        val complete = RadioFacts(advertisementCutShort = false)
+        val cut = RadioFacts(advertisementCutShort = true)
+        assertEquals(true, complete.merge(cut).advertisementCutShort)
+        assertEquals(true, cut.merge(complete).advertisementCutShort)
+        assertEquals(true, cut.merge(RadioFacts()).advertisementCutShort)
+        assertEquals(false, complete.merge(RadioFacts()).advertisementCutShort)
+        assertNull(RadioFacts().merge(RadioFacts()).advertisementCutShort)
+    }
+
+    @Test
+    fun unusedPhyDoesNotClearAPhyAlreadySeen() {
+        val extended = RadioFacts(primaryPhy = "LE 1M", secondaryPhy = "LE 2M")
+        val legacy = RadioFacts(primaryPhy = "LE 1M", secondaryPhy = RadioFacts.PHY_UNUSED)
+        assertEquals("LE 2M", extended.merge(legacy).secondaryPhy)
+        assertEquals("LE 1M", extended.merge(legacy).primaryPhy)
+        assertNull(RadioFacts().merge(legacy).secondaryPhy)
+        assertEquals("LE 1M", RadioFacts().merge(legacy).primaryPhy)
     }
 
     @Test

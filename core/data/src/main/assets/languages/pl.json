@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Polski",
   "languageTag": "pl",
-  "writtenFor": "1.3.1",
+  "writtenFor": "1.3.2",
   "strings": {
     "nav_now": "Teraz",
     "nav_settings": "Ustawienia",
@@ -182,6 +182,7 @@
     "status_off": "wył.",
     "status_retrying": "ponawiam",
     "kv_granted": "przyznano",
+    "kv_radio_off": "radio wyłączone",
     "kv_scan_no": "Nie",
     "kv_last_fix": "Ostatnia pozycja",
     "used_places": "Miejsca",

@@ -1,7 +1,8 @@
 /*
  * Adapted from Fieldwatch DeviceDetailText (https://github.com/OffGridPete/Fieldwatch, commit 60c8ecc).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
- * Modified for Sotreus: rows only, without the notes; only the structured facts.
+ * Modified for Sotreus: rows only, without the notes; only the structured facts. Find My owner status
+ * and the advertisement lines from upstream commit 9e947a0.
  */
 package app.sotreus.intelligence.fieldwatch
 
@@ -28,6 +29,9 @@ object DecodedFacts {
             )
         }
         add(FrenchRid.fromFacts(facts).lines(masked))
+        OwnerStatus.findMyChips(device).forEach { chip ->
+            out += FactRow(LanguageText.text("sotreus.findmy"), chip.reportLabel() + if (chip.note.isBlank()) "" else ". " + chip.note)
+        }
         SmartTag.read(device)?.let { tag ->
             tag.state?.let { out += FactRow(LanguageText.text("sotreus.smarttag.state"), it) }
             out += FactRow(LanguageText.text("device.battery"), tag.battery)
@@ -54,6 +58,19 @@ object DecodedFacts {
             if (label.rows.isEmpty()) label.fallback?.let { out += FactRow(LanguageText.text("en.label"), it) } else add(label.rows)
         }
         return out.distinct()
+    }
+
+    /**
+     * How Android received the advertisement: PHY, advertising set, legacy or extended, complete or
+     * cut short. Empty for Wi-Fi, and for an Edge advertisement, which carries none of them.
+     */
+    fun advertisement(device: Sighting): List<FactRow> {
+        if (device.kind != RadioKind.BLE) return emptyList()
+        val facts = device.facts
+        // The PHY names only: the upstream gloss speaks of range.
+        val phy = listOfNotNull(facts.primaryPhy, facts.secondaryPhy).filter { it != RadioFacts.PHY_UNUSED }.distinct()
+            .takeIf { it.isNotEmpty() }?.let { FactRow(LanguageText.text("ui.radio.phy"), it.joinToString(" / ")) }
+        return listOfNotNull(phy) + DeviceExplain.advertisementMeta(facts).map { (label, value) -> FactRow(label, value) }
     }
 
     /** Names of published Wi-Fi elements in the beacon (WPS, Wi-Fi Direct, EasyMesh…). */

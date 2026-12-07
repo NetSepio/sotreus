@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Magyar",
   "languageTag": "hu",
-  "writtenFor": "1.3.1",
+  "writtenFor": "1.3.2",
   "strings": {
     "nav_now": "Most",
     "nav_settings": "Beállítások",
@@ -187,6 +187,7 @@
     "status_off": "ki",
     "status_retrying": "újrapróbál",
     "kv_granted": "megadva",
+    "kv_radio_off": "rádió ki",
     "kv_scan_no": "Nem",
     "kv_last_fix": "Utolsó fix",
     "used_places": "Helyek",

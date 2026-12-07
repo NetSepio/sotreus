@@ -1,5 +1,5 @@
 /*
- * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 60c8ecc).
+ * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 9e947a0).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
  * Modified for Sotreus: package renamed.
  */
@@ -408,6 +408,7 @@ fun Sighting.withLiveDecode(fleets: List<Fleet>): Sighting {
     chips += SignatureFieldDecoder.liveChips(this, fleets)
     val state = tag?.state
     if (state != null) chips += LiveDecodeChip(state, emphasis = tag.separated)
+    chips += OwnerStatus.findMyChips(this)
     val hk = facts.homekit
     if (hk != null && !hk.paired) {
         chips += LiveDecodeChip(

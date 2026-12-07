@@ -1,7 +1,7 @@
 /*
  * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit ddc0d8c).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
- * Modified for Sotreus: package renamed; adapted to Sotreus modules.
+ * Modified for Sotreus: package renamed; adapted to Sotreus modules. Japanese from upstream commit 9e947a0.
  */
 package app.sotreus.intelligence.fieldwatch
 
@@ -166,7 +166,7 @@ object LanguagePack {
         if (lang == "cnr") return "hr"
         if (lang == "sr" || lang == "lb" || lang == "en" || lang.isEmpty()) return null
         return when (lang) {
-            "sq", "bg", "hr", "cs", "da", "nl", "et", "fi", "fr", "de", "el", "hu", "is", "it",
+            "sq", "bg", "hr", "cs", "da", "nl", "et", "fi", "fr", "de", "el", "hu", "is", "it", "ja",
             "lv", "lt", "mk", "pl", "pt", "ro", "sk", "sl", "es", "sv", "tr",
             -> lang
             "nb", "nn", "no" -> "nb"

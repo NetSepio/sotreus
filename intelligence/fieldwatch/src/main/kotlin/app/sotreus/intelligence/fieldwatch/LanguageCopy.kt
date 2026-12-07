@@ -1,7 +1,8 @@
 /*
  * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit ddc0d8c).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
- * Modified for Sotreus: package renamed; adapted to Sotreus modules. Decoder lines from upstream commit 60c8ecc.
+ * Modified for Sotreus: package renamed; adapted to Sotreus modules. Decoder lines from upstream commit 60c8ecc;
+ * Japanese from upstream commit 9e947a0.
  */
 package app.sotreus.intelligence.fieldwatch
 
@@ -37,6 +38,7 @@ object BundledLanguages {
         BundledLanguage("hu", "Magyar", "Hungarian"),
         BundledLanguage("is", "Íslenska", "Icelandic"),
         BundledLanguage("it", "Italiano", "Italian"),
+        BundledLanguage("ja", "日本語", "Japanese"),
         BundledLanguage("lv", "Latviešu", "Latvian"),
         BundledLanguage("lt", "Lietuvių", "Lithuanian"),
         BundledLanguage("mk", "Македонски", "Macedonian"),

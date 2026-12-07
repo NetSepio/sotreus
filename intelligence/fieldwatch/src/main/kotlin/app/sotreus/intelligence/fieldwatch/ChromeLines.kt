@@ -1,3 +1,8 @@
+/*
+ * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 9e947a0).
+ * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
+ * Modified for Sotreus: package renamed; only the lines Sotreus shows.
+ */
 package app.sotreus.intelligence.fieldwatch
 
 /** On-screen sentences moved onto the language map. Wording is unchanged. */
@@ -53,6 +58,13 @@ internal object ChromeLines {
         en("ui.center.frequencies", "Center frequencies", LanguageSlot.CONTROL),
         en("ui.bluetooth.advertisement", "Bluetooth advertisement", LanguageSlot.CONTROL),
         en("ui.radio.phy", "Radio PHY", LanguageSlot.CONTROL),
+        en("ui.advertising.set", "Advertising set", LanguageSlot.CONTROL),
+        en("ui.advertising.type", "Advertising type", LanguageSlot.CONTROL),
+        en("ui.advertising.legacy", "Legacy", LanguageSlot.CONTROL),
+        en("ui.advertising.extended", "Extended", LanguageSlot.CONTROL),
+        en("ui.advertisement.data", "Advertisement data", LanguageSlot.CONTROL),
+        en("ui.advertisement.complete", "Complete", LanguageSlot.CONTROL),
+        en("ui.advertisement.cut.short", "Cut short", LanguageSlot.CONTROL),
         en("ui.connectable.label", "Connectable", LanguageSlot.CONTROL),
         en("ui.yes.phone.could.open", "Yes — a phone could open a BLE connection", LanguageSlot.CONTROL),
         en("ui.no.broadcast.only.can", "No — broadcast-only (you can hear it, not join it from this scan)", LanguageSlot.BODY),

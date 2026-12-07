@@ -112,6 +112,8 @@
     <string name="now_first_visit_body">This is the first visit, so there is no baseline yet. Familiar and changed counts start after this visit ends.</string>
     <string name="now_perm_kicker">Radios not available</string>
     <string name="now_perm_body">Android only hands scan results to apps with Nearby devices, Nearby Wi-Fi and Location permissions.</string>
+    <string name="now_perm_body_android12">Android only hands scan results to apps with Nearby devices and Location permissions.</string>
+    <string name="now_perm_body_location">Android only hands scan results to apps with the Location permission.</string>
     <string name="now_perm_action">Review permissions</string>
     <string name="now_radios_off_body">Some radios are switched off: %1$s. Results from those radios are missing.</string>
     <string name="radio_bluetooth">Bluetooth</string>

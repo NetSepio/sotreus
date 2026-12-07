@@ -120,6 +120,8 @@ data class EntityUiState(
     val decoded: List<app.sotreus.intelligence.fieldwatch.DecodedFieldValue> = emptyList(),
     /** HomeKit, Matter, BTHome, hotspot and similar facts the advertisement states. */
     val facts: List<FactRow> = emptyList(),
+    /** How Android received the live advertisement (PHY, advertising set, legacy, cut short). */
+    val advertisement: List<FactRow> = emptyList(),
     val stops: List<app.sotreus.core.database.entity.TrackerStopEntity> = emptyList(),
 )
 
@@ -172,6 +174,7 @@ class EntityViewModel @Inject constructor(
             onlineLookupEnabled = s.onlineVendorLookup,
             decoded = repository.decodedFields(entityId),
             facts = repository.decodedFacts(entityId, s.maskCoordinates),
+            advertisement = repository.advertisement(entityId),
             stops = stops.filter { now - it.lastMs <= 7 * 24 * 60 * 60_000L },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EntityUiState())
@@ -512,7 +515,7 @@ private fun metadata(e: EntityEntity, state: EntityUiState): List<Pair<String, S
             },
             stringResource(R.string.meta_tx_power) to (e.txPower?.let { stringResource(UiR.string.dbm, it) } ?: stringResource(R.string.meta_not_advertised)),
             stringResource(R.string.meta_rssi) to avg,
-        )
+        ) + state.advertisement.map { it.label to it.value }
     }
 }
 
@@ -534,6 +537,7 @@ private fun EntityPreview() {
             EntityUiState(
                 loading = false, detail = FakeSotreusData.greyTagDetail, avgRssi30 = -61, now = FakeSotreusData.NOW + 1_000,
                 facts = listOf(FactRow("SmartTag", "Separated from owner"), FactRow("Battery", "Medium"), FactRow("UWB", "UWB")),
+                advertisement = listOf(FactRow("Radio PHY", "LE 1M"), FactRow("Advertising type", "Legacy"), FactRow("Advertisement data", "Complete")),
             ),
             {}, {}, {}, {}, {}, {}, {}, {},
         )

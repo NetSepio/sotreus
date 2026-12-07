@@ -14,7 +14,7 @@ class LanguageAssetsTest(unittest.TestCase):
         source = (ROOT / 'intelligence/fieldwatch/src/main/kotlin/app/sotreus/intelligence/fieldwatch/LanguageCopy.kt').read_text()
         tags = re.findall(r'BundledLanguage\("([^"]+)"', source)
         english = json.loads((ASSETS / 'english.json').read_text())['strings']
-        self.assertEqual(26, len(tags))
+        self.assertEqual(27, len(tags))
         self.assertGreater(len(english), 1_000)
         for tag in tags:
             pack = json.loads((ASSETS / f'{tag}.json').read_text())

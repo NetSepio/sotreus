@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Lietuvių",
   "languageTag": "lt",
-  "writtenFor": "1.3.1",
+  "writtenFor": "1.3.2",
   "strings": {
     "nav_now": "Dabar",
     "nav_settings": "Nustatymai",
@@ -187,6 +187,7 @@
     "status_off": "išj.",
     "status_retrying": "bandoma",
     "kv_granted": "suteikta",
+    "kv_radio_off": "radijas išjungtas",
     "kv_scan_no": "Ne",
     "kv_last_fix": "Pask. fiksacija",
     "used_places": "Vietos",

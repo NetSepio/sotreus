@@ -1,5 +1,6 @@
 package app.sotreus.feature.now
 
+import android.os.Build
 import androidx.compose.foundation.border
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.LaunchedEffect
@@ -575,7 +576,13 @@ private fun SortMenu(sort: NowSort, onSort: (NowSort) -> Unit) {
 
 @Composable
 private fun PermissionPrompt(onPermissions: () -> Unit) {
-    CaveatBox(stringResource(R.string.now_perm_kicker), stringResource(R.string.now_perm_body))
+    // Name only the permissions this Android version has: Nearby devices from 12, Nearby Wi-Fi from 13.
+    val body = when {
+        Build.VERSION.SDK_INT >= 33 -> R.string.now_perm_body
+        Build.VERSION.SDK_INT >= 31 -> R.string.now_perm_body_android12
+        else -> R.string.now_perm_body_location
+    }
+    CaveatBox(stringResource(R.string.now_perm_kicker), stringResource(body))
     GhostButton(stringResource(R.string.now_perm_action), onPermissions, strong = true)
 }
 

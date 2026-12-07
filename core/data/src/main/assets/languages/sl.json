@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Slovenščina",
   "languageTag": "sl",
-  "writtenFor": "1.3.1",
+  "writtenFor": "1.3.2",
   "strings": {
     "nav_now": "Zdaj",
     "nav_settings": "Nastavitve",
@@ -180,6 +180,7 @@
     "status_off": "izklop",
     "status_retrying": "ponavljam",
     "kv_granted": "dovoljeno",
+    "kv_radio_off": "radio izklopljen",
     "kv_scan_no": "Ne",
     "kv_last_fix": "Zadnji položaj",
     "used_places": "Kraji",

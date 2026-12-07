@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Français",
   "languageTag": "fr",
-  "writtenFor": "1.3.1",
+  "writtenFor": "1.3.2",
   "strings": {
     "nav_now": "Actuel",
     "nav_settings": "Paramètres",
@@ -173,6 +173,7 @@
     "status_off": "éteint",
     "status_retrying": "nouvel essai",
     "kv_granted": "accordé",
+    "kv_radio_off": "radio coupée",
     "kv_scan_no": "Non",
     "kv_last_fix": "Dernier point",
     "used_places": "Lieux",

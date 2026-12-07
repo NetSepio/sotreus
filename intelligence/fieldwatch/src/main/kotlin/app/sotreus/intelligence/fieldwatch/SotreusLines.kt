@@ -6,6 +6,7 @@ internal object SotreusLines {
         en("sotreus.wifi.elements", "Wi-Fi elements", LanguageSlot.CONTROL),
         en("sotreus.rid.auth.value", "{type}, not checked", LanguageSlot.BODY),
         en("sotreus.smarttag.state", "SmartTag", LanguageSlot.CONTROL),
+        en("sotreus.findmy", "Find My", LanguageSlot.CONTROL),
         en("sotreus.rid.group", "{n} Remote ID aircraft first heard within {s} seconds", LanguageSlot.BODY),
     )
 }

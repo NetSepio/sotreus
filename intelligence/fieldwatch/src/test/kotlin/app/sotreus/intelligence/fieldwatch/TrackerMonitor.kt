@@ -1,5 +1,5 @@
 /*
- * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 60c8ecc).
+ * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 9e947a0).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
  * Modified for Sotreus: package renamed; test fixture only, for the upstream TrackerWatch tests.
  */
@@ -33,6 +33,7 @@ class TrackerMonitor {
         followOn: Boolean,
         placesOn: Boolean,
         placeFresh: List<TrackerWatch.Notice>,
+        pass: TrackerWatch.PassRule = TrackerWatch.PassRule(),
     ): TrackerWatch.Notice? = synchronized(lock) {
         val before = _notice.value?.id
         if (!followOn) {
@@ -40,7 +41,11 @@ class TrackerMonitor {
             pending.removeAll { it.kind == TrackerWatch.Kind.FOLLOW }
             if (_notice.value?.kind == TrackerWatch.Kind.FOLLOW) _notice.value = null
         } else {
-            val follow = TrackerWatch.follow(episodes, hears, mine, lat, lon, now, enabled = true)
+            val follow = TrackerWatch.follow(
+                episodes, hears, mine, lat, lon, now,
+                enabled = true,
+                pass = pass,
+            )
             episodes = follow.episodes
             val live = episodes.map { it.id }.toSet()
             pending.removeAll { it.kind == TrackerWatch.Kind.FOLLOW && it.id !in live }

@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Íslenska",
   "languageTag": "is",
-  "writtenFor": "1.3.1",
+  "writtenFor": "1.3.2",
   "strings": {
     "nav_now": "Núna",
     "nav_settings": "Stillingar",
@@ -185,6 +185,7 @@
     "status_off": "slökkt",
     "status_retrying": "reynir aftur",
     "kv_granted": "veitt",
+    "kv_radio_off": "radio af",
     "kv_scan_no": "Nei",
     "kv_last_fix": "Síðasta festing",
     "used_places": "Staðir",

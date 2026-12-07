@@ -79,6 +79,9 @@ class EntityRepository @Inject constructor(
     /** What the live radio's structured advertisement says; [masked] hides its identifiers. */
     fun decodedFacts(id: String, masked: Boolean): List<FactRow> = pipeline.sighting(id)?.let { DecodedFacts.rows(it, masked) }.orEmpty()
 
+    /** How Android received the live radio's advertisement; empty once it is not live. */
+    fun advertisement(id: String): List<FactRow> = pipeline.sighting(id)?.let { DecodedFacts.advertisement(it) }.orEmpty()
+
     fun observeHistory(): Flow<List<HistoryEntity>> = combine(
         entities.observeAll(),
         encounters.observeCounts(),

@@ -1,7 +1,7 @@
 /*
- * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 60c8ecc).
+ * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 9e947a0).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
- * Modified for Sotreus: package renamed.
+ * Modified for Sotreus: package renamed; the alert voice Wi-Fi name test removed (setting not ported).
  */
 package app.sotreus.intelligence.fieldwatch
 
@@ -143,9 +143,10 @@ class SignatureListSortTest {
     @Test
     fun testWatchPhraseMatchesFinderExample() {
         assertEquals("finder tags", testWatchPhrase(AlertVoiceWhat.CLASS))
-        assertEquals("Find My (AirTag or other Apple)", testWatchPhrase(AlertVoiceWhat.SIGNATURE))
-        assertEquals("finder tags, Find My (AirTag or other Apple)", testWatchPhrase(AlertVoiceWhat.BOTH))
+        assertEquals("AirTag Find My", testWatchPhrase(AlertVoiceWhat.SIGNATURE))
+        assertEquals("finder tags, AirTag Find My", testWatchPhrase(AlertVoiceWhat.BOTH))
     }
+
 
     private fun sampleDevice(fleetIds: Set<String>) = Sighting(
         key = "BLE:AA:BB:CC:DD:EE:01",
