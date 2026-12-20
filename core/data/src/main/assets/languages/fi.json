@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Suomi",
   "languageTag": "fi",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Nyt",
     "nav_settings": "Asetukset",
@@ -23,6 +23,7 @@
     "family_adj_audio": "Ääni",
     "family_adj_other": "Muut",
     "entity_wifi_ap": "Wi-Fi-tukiasema",
+    "confidence_high": "Korkea",
     "confidence_medium": "kohtalainen",
     "confidence_low": "Matala",
     "label_mine": "Omat",
@@ -34,6 +35,8 @@
     "now": "Nyt",
     "export_title": "Vienti",
     "route_recenter": "Keskitä",
+    "route_view_close": "Lähinäkymä",
+    "route_view_whole": "Koko reitti",
     "heat_weak": "Heikko",
     "heat_strong": "Voimakas",
     "export_format_atak": "ATAK-paketti",
@@ -50,6 +53,7 @@
     "ctx_kv_rid_emergency": "Hätätila",
     "ctx_kv_rid_auth": "Todennus",
     "ctx_kv_signal": "Signaali",
+    "ctx_kv_address": "Radion osoite",
     "ctx_kv_last_heard": "Viimeksi kuultu",
     "ctx_clear_confirm": "Poista",
     "ctx_scene_live": "Suora",
@@ -81,6 +85,7 @@
     "meta_vendor": "Valmistaja",
     "meta_service_data": "Palveludata",
     "meta_connectable": "Yhdistettävä",
+    "meta_standard": "Vakio",
     "meta_yes": "Kyllä",
     "meta_no": "Ei",
     "entity_notes": "Huomiot",
@@ -157,6 +162,7 @@
     "perm_not_now": "Ei nyt",
     "perm_granted": "myönnetty",
     "perm_continue": "Jatka",
+    "about_strength_kicker": "Signaalin voimakkuus",
     "place_rename": "Nimeä",
     "places_title": "Paikat",
     "places_kicker": "Paikat",
@@ -213,6 +219,7 @@
     "signatures_export": "Vie tunnisteet",
     "field_low": "Matala",
     "field_medium": "kohtalainen",
+    "field_high": "Korkea",
     "field_cameras_title": "Tunnetut kamerat"
   }
 }

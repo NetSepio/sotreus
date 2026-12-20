@@ -4,6 +4,7 @@
  * Modified for Sotreus: package renamed; adapted to Sotreus modules. The spoken "camera ahead"
  * warning (FlockLatch, FlockApproach.classify) and the canvas mark packing are not ported; Sotreus
  * draws marks with MapLibre and does not speak warnings.
+ * Camera facts and dates from upstream commit 62df564.
  */
 package app.sotreus.intelligence.fieldwatch
 
@@ -37,7 +38,19 @@ data class FlockCamera(
     val brand: String = "",
     val flock: Boolean = false,
     val kind: SensorKind = SensorKind.PLATE,
+    /** Map edit (UTC seconds) and last check (UTC days), zero when unavailable. */
+    val editedSec: Long = 0,
+    val checkedDay: Int = 0,
+    val operatorName: String = "",
+    val mount: String = "",
+    val zone: String = "",
 ) {
+    /** Missing dates and a phone clock set before 2024 tell us nothing about freshness. */
+    fun detailsStale(today: java.time.LocalDate): Boolean {
+        val latest = maxOf(editedSec / 86_400L, checkedDay.toLong())
+        return today.year >= 2024 && latest > 0 && latest < today.minusYears(2).toEpochDay()
+    }
+
     fun forStore(): FlockCamera {
         if (kind != SensorKind.GUNSHOT || facings.isEmpty()) return this
         return copy(facings = emptyList())

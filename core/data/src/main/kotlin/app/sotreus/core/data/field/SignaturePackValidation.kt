@@ -27,6 +27,7 @@ object SignaturePackValidation {
                 f.rules.all { it.text.length <= 1_024 && it.dataPrefixHex.length <= 1_024 && (it.foreign?.toString()?.length ?: 0) <= 4_096 } &&
                 (f.decode?.fields?.size ?: 0) <= 128
         }) { "Signature pack exceeds the supported limits or has duplicate identifiers" }
+        require(saved || p.fleets.none(::isRetired)) { "This pack contains retired bundled signatures" }
         require(saved || p.catalogVersion >= STOCK_VERSION || p.fleets.none(::isStock)) { "This pack would replace newer bundled signatures" }
         return parsed
     }
@@ -45,10 +46,22 @@ object SignaturePackValidation {
     fun overStock(p: SignaturePack): List<Fleet> {
         val out = StockCatalog.fleets.associateByTo(LinkedHashMap()) { it.id }
         p.fleets.forEach { f ->
-            if (p.catalogVersion >= STOCK_VERSION || (f.id !in out && !(f.builtIn && f.id in StockCatalog.RETIRED))) out[f.id] = f
+            val fromStock = f.builtIn && (f.publisher.isEmpty() || f.publisher == SignaturePack.PUBLISHER)
+            if (isRetired(f)) return@forEach
+            if (fromStock && p.catalogVersion < STOCK_VERSION && f.id in stockIds) return@forEach
+            // A new bundled id can coincide with a previously imported signature.
+            val id = when {
+                f.id !in stockIds || fromStock -> f.id
+                f.publisher.isNotEmpty() -> storageId(f, out)
+                else -> "local:${f.id}"
+            }
+            out[id] = if (id == f.id) f else f.copy(id = id)
         }
         return out.values.toList()
     }
+
+    private fun isRetired(f: Fleet) = f.exportId() in StockCatalog.RETIRED &&
+        (f.publisher == SignaturePack.PUBLISHER || (f.builtIn && f.publisher.isEmpty()))
 
     /** A bundled row, from its publisher or from a file that names none. */
     private fun isStock(f: Fleet) = f.exportId() in stockIds && (f.publisher.isEmpty() || f.publisher == SignaturePack.PUBLISHER)

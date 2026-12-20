@@ -1,7 +1,7 @@
 /*
- * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 9e947a0).
+ * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 62df564).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
- * Modified for Sotreus: package renamed; test fixture only, for the upstream TrackerWatch tests.
+ * Modified for Sotreus: package renamed.
  */
 package app.sotreus.intelligence.fieldwatch
 
@@ -34,6 +34,8 @@ class TrackerMonitor {
         placesOn: Boolean,
         placeFresh: List<TrackerWatch.Notice>,
         pass: TrackerWatch.PassRule = TrackerWatch.PassRule(),
+        bar: TrackerWatch.Bar = TrackerWatch.Bar.STANDARD,
+        carries: List<TrackerWatch.AddressCarry> = emptyList(),
     ): TrackerWatch.Notice? = synchronized(lock) {
         val before = _notice.value?.id
         if (!followOn) {
@@ -45,6 +47,8 @@ class TrackerMonitor {
                 episodes, hears, mine, lat, lon, now,
                 enabled = true,
                 pass = pass,
+                bar = bar,
+                carries = carries,
             )
             episodes = follow.episodes
             val live = episodes.map { it.id }.toSet()

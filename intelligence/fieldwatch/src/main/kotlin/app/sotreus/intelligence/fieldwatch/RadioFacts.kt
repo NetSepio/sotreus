@@ -1,5 +1,5 @@
 /*
- * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 9e947a0).
+ * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 62df564).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
  * Modified for Sotreus: package renamed.
  */
@@ -20,6 +20,9 @@ data class ServiceDataRecord(
     val uuid: String,
     val dataHex: String,
 )
+
+/** The receiver and role of a Wi-Fi observation. Only the Edge reports probe requests. */
+enum class WifiObservation { PHONE_AP, EDGE_AP, EDGE_PROBE }
 
 data class RadioFacts(
     val txPowerDbm: Int? = null,
@@ -75,6 +78,8 @@ data class RadioFacts(
     val vendorIes: List<VendorIeRecord> = emptyList(),
     val serviceData: List<ServiceDataRecord> = emptyList(),
     val interworking: Interworking? = null,
+    /** Maker, model, and device name from WPS. A later beacon fills a blank. */
+    val wps: Wps? = null,
     /** From the packet just heard. A later successful decode replaces this whole object. */
     val homekit: HomekitFacts? = null,
     /** From the packet just heard. A later parsed FFF6 payload replaces this whole object. */
@@ -86,6 +91,27 @@ data class RadioFacts(
      * An encrypted or non-v2 packet keeps the objects and hides them.
      */
     val bthome: BthomeFacts? = null,
+    /**
+     * Station count and channel utilization from the latest beacon that carried them.
+     * Null means that beacon omitted the element, so the last reading stays.
+     */
+    val bssLoad: BssLoad? = null,
+    /**
+     * Other addresses named by the latest beacon that carried Multiple BSSID or a
+     * Reduced Neighbor Report. Null keeps the last list. An empty list clears it.
+     */
+    val apRadios: List<ApRadio>? = null,
+    /**
+     * Country code from the latest beacon that carried a usable element 7.
+     * Null means that beacon omitted it, so the last code stays.
+     */
+    val country: String? = null,
+    /**
+     * Cisco AP name from the latest beacon that carried a usable element 133.
+     * Null means that beacon omitted it, so the last name stays.
+     */
+    val ciscoName: String? = null,
+    val wifiObservation: WifiObservation = WifiObservation.PHONE_AP,
 ) {
     fun merge(newer: RadioFacts): RadioFacts = copy(
         txPowerDbm = newer.txPowerDbm ?: txPowerDbm,
@@ -125,6 +151,7 @@ data class RadioFacts(
         vendorIes = mergeVendorIes(vendorIes, newer.vendorIes),
         serviceData = mergeServiceData(serviceData, newer.serviceData),
         interworking = Interworking.merge(interworking, newer.interworking),
+        wps = Wps.merge(wps, newer.wps),
         homekit = newer.homekit ?: homekit,
         matter = newer.matter ?: matter,
         sidewalk = newer.sidewalk ?: sidewalk,
@@ -133,10 +160,27 @@ data class RadioFacts(
             bthome == null -> newer.bthome
             else -> bthome.merge(newer.bthome)
         },
+        bssLoad = newer.bssLoad ?: bssLoad,
+        apRadios = newer.apRadios ?: apRadios,
+        country = newer.country ?: country,
+        ciscoName = newer.ciscoName ?: ciscoName,
+        wifiObservation = newer.wifiObservation,
     )
 
     companion object {
         val Empty = RadioFacts()
+
+        /** Element 107, WPS, then an EasyMesh backhaul role. Empty when the beacon said none. */
+        fun claims(ssid: String, demo: Boolean, facts: RadioFacts): List<Pair<String, String>> {
+            val rows = ArrayList<Pair<String, String>>(8)
+            facts.interworking?.lines(demo)?.let { rows.addAll(it) }
+            facts.wps?.lines(ssid)?.let { rows.addAll(it) }
+            EasyMesh.line(facts.vendorIes)?.let { rows.add(it) }
+            facts.bssLoad?.lines()?.let { rows.addAll(it) }
+            facts.country?.let { rows += LanguageText.text("ui.ap.country") to it }
+            facts.ciscoName?.let { rows += LanguageText.text("ui.ap.name") to it }
+            return rows
+        }
 
         /** Secondary PHY when Android reports none. A blank PHY means Android did not say. */
         const val PHY_UNUSED = "unused"

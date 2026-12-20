@@ -8,6 +8,8 @@ import org.junit.Test
 class FieldValidationTest {
     @Test fun newLocationAndNetworkFeaturesAreOptIn() {
         val s = SotreusSettings()
+        assertFalse(s.separatedTags)
+        assertEquals(app.sotreus.core.model.FinderSensitivity.STANDARD, s.finderSensitivity)
         assertFalse(s.trackerStopHistory); assertFalse(s.gnssMonitoring)
         assertFalse(s.livePath); assertFalse(s.onlineRouteMaps); assertFalse(s.onlineVendorLookup)
     }
@@ -71,13 +73,28 @@ class FieldValidationTest {
         val stock = DefaultCatalog.fleets()
         val novatel = stock.first().copy(id = "fleet-novatel", name = "Novatel Wireless", builtIn = true)
         val own = stock.first().copy(id = "my-local-signature", name = "Mine", builtIn = false)
-        val saved = SignatureExchange.pack(stock + novatel + own, 98, "1.3.0", "")
+        val scent = novatel.copy(id = "fleet-scentair", name = "ScentAir")
+        val saved = SignatureExchange.pack(stock + novatel + scent + own, 141, "1.3.2", "")
         val loaded = SignaturePackValidation.overStock(SignaturePackValidation.parse(SignatureExchange.encode(saved), saved = true)).map { it.id }.toSet()
         assertFalse("fleet-novatel" in loaded)
+        assertFalse("fleet-scentair" in loaded)
         assertTrue("my-local-signature" in loaded)
         // The owner's own copy of it stays.
         val mine = SignatureExchange.pack(listOf(novatel.copy(builtIn = false)), 98, "1.3.0", "")
         assertTrue("fleet-novatel" in SignaturePackValidation.overStock(mine).map { it.id })
+    }
+    @Test fun newlyBundledIdsKeepEarlierImportsAndRetiredStockCannotBeReimported() {
+        val bee = DefaultCatalog.fleets().first { it.id == "fleet-bee" }
+        val theirs = bee.copy(builtIn = false, publisher = "example.org", name = "Their radio")
+        val old = SignaturePack(catalogVersion = 141, fleets = listOf(theirs))
+        val upgraded = SignaturePackValidation.overStock(old).associateBy { it.id }
+        assertEquals(bee, upgraded[bee.id])
+        assertEquals(theirs.name, upgraded.getValue("example.org:fleet-bee").name)
+        val retired = bee.copy(id = "fleet-scentair", publisher = SignaturePack.PUBLISHER)
+        val txt = SignatureExchange.encode(old.copy(fleets = listOf(retired)))
+        assertTrue(runCatching { SignaturePackValidation.parse(txt) }.isFailure)
+        val full = SignaturePack(format = SignaturePack.RSI_FORMAT, catalogVersion = 170, fleets = upgraded.values.toList())
+        assertEquals(full.fleets, SignaturePackValidation.parse(SignatureExchange.encode(full), saved = true).fleets)
     }
     @Test fun crashNoteRedactsAddressesUrlsAndCoordinatePrecision() {
         val raw = "Error 00:11:22:33:44:55 at 12.345678,-77.123456 https://example.test/key-secret\n at app.sotreus.Main.onCreate(Main.kt:12)"

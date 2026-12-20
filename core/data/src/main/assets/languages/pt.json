@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Português",
   "languageTag": "pt",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Agora",
     "nav_settings": "Definições",
@@ -23,6 +23,7 @@
     "family_adj_audio": "Áudio",
     "family_adj_other": "Outros",
     "entity_wifi_ap": "Ponto de acesso Wi-Fi",
+    "confidence_high": "Alta",
     "confidence_medium": "moderado",
     "confidence_low": "Baixa",
     "label_mine": "Minhas",
@@ -34,6 +35,8 @@
     "now": "Agora",
     "export_title": "Exportar",
     "route_recenter": "Recentrar",
+    "route_view_close": "Vista próxima",
+    "route_view_whole": "Caminho todo",
     "heat_weak": "Fraco",
     "heat_strong": "Forte",
     "export_format_atak": "Pacote ATAK",
@@ -50,6 +53,7 @@
     "ctx_kv_rid_emergency": "Emergência",
     "ctx_kv_rid_auth": "Autenticação",
     "ctx_kv_signal": "Sinal",
+    "ctx_kv_address": "Endereço de rádio",
     "ctx_kv_last_heard": "Última receção",
     "ctx_clear_confirm": "Apagar",
     "ctx_scene_live": "Ao vivo",
@@ -81,6 +85,7 @@
     "meta_vendor": "Fabricante",
     "meta_service_data": "Dados de serviço",
     "meta_connectable": "Conetável",
+    "meta_standard": "Padrão",
     "meta_yes": "Sim",
     "meta_no": "Não",
     "entity_notes": "Notas",
@@ -159,6 +164,7 @@
     "perm_not_now": "Agora não",
     "perm_granted": "concedida",
     "perm_continue": "Continuar",
+    "about_strength_kicker": "Intensidade do sinal",
     "place_rename": "Renomear",
     "places_title": "Locais",
     "places_kicker": "Locais",
@@ -214,6 +220,7 @@
     "signatures_export": "Exportar assinaturas",
     "field_low": "Baixa",
     "field_medium": "moderado",
+    "field_high": "Alta",
     "field_cameras_title": "Câmaras conhecidas"
   }
 }

@@ -1,11 +1,12 @@
 /*
- * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 9e947a0).
+ * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 62df564).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
  * Modified for Sotreus: package renamed.
  */
 package app.sotreus.intelligence.fieldwatch
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,6 +24,7 @@ class TrackerWatchTest {
         assertEquals(TrackerWatch.Kind.FOLLOW, notice.kind)
         assertEquals(30, notice.minutes)
         assertEquals(3, notice.places)
+        assertEquals(TrackerSensitivity.STANDARD, notice.sensitivity)
         assertEquals("DULT tracker", notice.name)
         val held = step(monitor, 31 * MINUTE, P3, dult("00"))
         assertNull(held)
@@ -67,6 +69,26 @@ class TrackerWatchTest {
         val tag = walk(monitor, phone, name = "AirTag")
         assertEquals(TrackerWatch.Kind.FOLLOW, tag!!.kind)
         assertTrue(tag.name.contains("AirTag"))
+        assertEquals("Apple device locating itself", tag.findMyType)
+    }
+
+    @Test
+    fun findMyWarningNamesTheTypeUnderTheName() {
+        val apple = walk(TrackerMonitor(), findMy("19", "00" + "11".repeat(24)), name = "Lost")!!
+        assertEquals("Apple device locating itself", apple.findMyType)
+
+        val airtag = walk(TrackerMonitor(), findMy("19", "10" + "11".repeat(24)), name = "Tag")!!
+        assertEquals("AirTag", airtag.findMyType)
+
+        val unread = walk(TrackerMonitor(), findMy("03", "000000"), name = "Tag")!!
+        assertEquals("", unread.findMyType)
+
+        val places = TrackerWatch.places(
+            emptySet(),
+            listOf(placeRow(3).copy(findMyType = "AirPods")),
+            armed = true,
+        ).fresh.single()
+        assertEquals("AirPods", places.findMyType)
     }
 
     @Test
@@ -203,6 +225,124 @@ class TrackerWatchTest {
     }
 
     @Test
+    fun standardBarMatchesTheOriginalClock() {
+        val bar = TrackerWatch.Bar.STANDARD
+        assertEquals(TrackerWatch.FOLLOW_MS, bar.heardMs)
+        assertEquals(TrackerWatch.GAP_MS, bar.gapMs)
+        assertEquals(TrackerWatch.FOLLOW_PLACES, bar.places)
+        assertEquals(2, bar.stops)
+        assertEquals(TrackerWatch.COVER_MIN_MS, bar.coverMinMs)
+        assertEquals(TrackerWatch.RECENT_MS, bar.recentMs)
+        assertEquals(TrackerWatch.RECENT_GAP_MS, bar.recentGapMs)
+        assertEquals(TrackerWatch.GAP_MS, TrackerWatch.Bar.LOW.gapMs)
+        assertEquals(10 * MINUTE, TrackerWatch.Bar.HIGH.gapMs)
+        assertEquals(15 * MINUTE / 2, TrackerWatch.Bar.HIGH.coverMinMs)
+        assertEquals(15 * MINUTE / 2, TrackerWatch.Bar.HIGH.recentMs)
+        assertEquals(15 * MINUTE / 6, TrackerWatch.Bar.HIGH.recentGapMs)
+        assertEquals(30 * MINUTE, TrackerWatch.Bar.LOW.coverMinMs)
+        assertEquals(30 * MINUTE, TrackerWatch.Bar.LOW.recentMs)
+        assertEquals(10 * MINUTE, TrackerWatch.Bar.LOW.recentGapMs)
+        assertEquals(100.0, TrackerWatch.APART_M, 0.0)
+    }
+
+    @Test
+    fun highWarnsAfterFifteenMinutesAtTwoPlaces() {
+        val standard = TrackerMonitor()
+        assertNull(step(standard, 0, P1, dult("00")))
+        assertNull(step(standard, 15 * MINUTE, P2, dult("00")))
+        val high = TrackerMonitor()
+        assertNull(step(high, 0, P1, dult("00"), bar = TrackerWatch.Bar.HIGH))
+        assertNull(step(high, 10 * MINUTE, P2, dult("00"), bar = TrackerWatch.Bar.HIGH))
+        val notice = step(high, 15 * MINUTE, P2, dult("00"), bar = TrackerWatch.Bar.HIGH)!!
+        assertEquals(TrackerWatch.Kind.FOLLOW, notice.kind)
+        assertEquals(15, notice.minutes)
+        assertEquals(2, notice.places)
+        assertEquals(TrackerSensitivity.HIGH, notice.sensitivity)
+        assertNull(step(high, 16 * MINUTE, P2, dult("00"), bar = TrackerWatch.Bar.STANDARD))
+        assertEquals(notice.id, high.notice.value?.id)
+    }
+
+    @Test
+    fun aLowerBarWarnsOnTheNextPass() {
+        val monitor = TrackerMonitor()
+        assertNull(step(monitor, 0, P1, dult("00")))
+        assertNull(step(monitor, 15 * MINUTE, P2, dult("00")))
+        val notice = step(monitor, 15 * MINUTE, P2, dult("00"), bar = TrackerWatch.Bar.HIGH)!!
+        assertEquals(15, notice.minutes)
+        assertEquals(TrackerSensitivity.HIGH, notice.sensitivity)
+    }
+
+    @Test
+    fun lowWaitsAnHourAndFourPlaces() {
+        val monitor = TrackerMonitor()
+        val bar = TrackerWatch.Bar.LOW
+        assertNull(step(monitor, 0, P1, dult("00"), bar = bar))
+        assertNull(step(monitor, 20 * MINUTE, P2, dult("00"), bar = bar))
+        assertNull(step(monitor, 40 * MINUTE, P3, dult("00"), bar = bar))
+        assertNull(step(monitor, 60 * MINUTE, P3, dult("00"), bar = bar))
+        val notice = step(monitor, 60 * MINUTE, P4, dult("00"), bar = bar)!!
+        assertEquals(TrackerWatch.Kind.FOLLOW, notice.kind)
+        assertEquals(60, notice.minutes)
+        assertEquals(4, notice.places)
+        assertEquals(TrackerSensitivity.LOW, notice.sensitivity)
+    }
+
+    @Test
+    fun placesUsesTheStopCountAndKeepsTheReportThreshold() {
+        val row = placeRow(count = 2)
+        val standard = TrackerWatch.places(emptySet(), listOf(row), armed = true)
+        assertEquals(1, standard.fresh.size)
+        assertEquals(TrackerSensitivity.STANDARD, standard.fresh.single().sensitivity)
+        val high = TrackerWatch.places(
+            emptySet(),
+            listOf(row),
+            armed = true,
+            stops = TrackerWatch.Bar.HIGH.stops,
+            sensitivity = TrackerSensitivity.HIGH,
+        )
+        assertEquals(1, high.fresh.size)
+        val lowShort = TrackerWatch.places(
+            emptySet(),
+            listOf(row),
+            armed = true,
+            stops = TrackerWatch.Bar.LOW.stops,
+            sensitivity = TrackerSensitivity.LOW,
+        )
+        assertTrue(lowShort.fresh.isEmpty())
+        assertTrue(lowShort.seen.isEmpty())
+        val low = TrackerWatch.places(
+            emptySet(),
+            listOf(row.copy(count = 3)),
+            armed = true,
+            stops = 3,
+            sensitivity = TrackerSensitivity.LOW,
+        )
+        assertEquals(TrackerSensitivity.LOW, low.fresh.single().sensitivity)
+        assertEquals(3, low.fresh.single().places)
+        assertEquals(2, PlaceMemory.MIN_PLACES)
+    }
+
+    @Test
+    fun aFastHighDriveWarnsInFifteenMinutesAndASparseOneDoesNot() {
+        val rule = fastRule(highway = true)
+        val heard = drive(TrackerMonitor(), 15 * MINUTE, rule, TrackerWatch.Bar.HIGH)
+        assertEquals(TrackerWatch.Kind.FOLLOW, heard!!.kind)
+        assertEquals(15, heard.minutes)
+        val sparse = TrackerMonitor()
+        assertNull(step(sparse, 0, P1, dult("00"), pass = rule, bar = TrackerWatch.Bar.HIGH))
+        assertNull(step(sparse, 15 * MINUTE, P1, dult("00"), pass = rule, bar = TrackerWatch.Bar.HIGH))
+    }
+
+    @Test
+    fun aFastLowDriveStillWaitsAnHour() {
+        val rule = fastRule(highway = true)
+        assertNull(drive(TrackerMonitor(), 30 * MINUTE, rule, TrackerWatch.Bar.LOW))
+        val notice = drive(TrackerMonitor(), 60 * MINUTE, rule, TrackerWatch.Bar.LOW)
+        assertEquals(TrackerWatch.Kind.FOLLOW, notice!!.kind)
+        assertEquals(60, notice.minutes)
+    }
+
+    @Test
     fun aPassingTagStaysQuietWhenTheFastDriveRuleIsOn() {
         val monitor = TrackerMonitor()
         val rule = fastRule(highway = true)
@@ -279,6 +419,135 @@ class TrackerWatchTest {
     }
 
     @Test
+    fun aSeparatedFindMyClockFollowsTheNewAddress() {
+        val monitor = TrackerMonitor()
+        val oldMac = "02:00:00:00:00:01"
+        val newMac = "02:00:00:00:00:02"
+        val packet = findMy("19", "00" + "11".repeat(24))
+        assertNull(step(monitor, 0, P1, packet, mac = oldMac, name = "AirTag"))
+        assertNull(step(monitor, 15 * MINUTE, P2, packet, mac = oldMac, name = "AirTag"))
+        val notice = step(
+            monitor,
+            30 * MINUTE,
+            P3,
+            packet,
+            mac = newMac,
+            name = "AirTag",
+            carries = listOf(TrackerWatch.AddressCarry("BLE:$oldMac", oldMac, "BLE:$newMac", newMac)),
+        )
+        assertEquals("ble:$newMac", notice!!.id)
+        assertEquals(newMac, notice.mac)
+        assertEquals(30, notice.minutes)
+        assertEquals(3, notice.places)
+        assertNull(step(monitor, 31 * MINUTE, P3, packet, mac = newMac, name = "AirTag"))
+    }
+
+    @Test
+    fun aCarryWithoutAClockDoesNotOpenOne() {
+        val result = TrackerWatch.follow(
+            emptyList(),
+            emptyList(),
+            emptySet(),
+            null,
+            null,
+            0L,
+            enabled = true,
+            carries = listOf(
+                TrackerWatch.AddressCarry(
+                    "BLE:02:00:00:00:00:01",
+                    "02:00:00:00:00:01",
+                    "BLE:02:00:00:00:00:02",
+                    "02:00:00:00:00:02",
+                ),
+            ),
+        )
+        assertTrue(result.episodes.isEmpty())
+        assertTrue(result.ready.isEmpty())
+    }
+
+    @Test
+    fun aYoungEpisodeOnTheNewAddressKeepsTheEarlierStart() {
+        val oldMac = "02:00:00:00:00:01"
+        val newMac = "02:00:00:00:00:02"
+        val now = 10 * MINUTE + 30_000L
+        val old = TrackerWatch.Episode(
+            id = "ble:$oldMac",
+            deviceKey = "BLE:$oldMac",
+            name = "AirTag",
+            mac = oldMac,
+            rssi = -50,
+            startedAt = 0L,
+            lastHeard = 10 * MINUTE,
+            spots = listOf(TrackerWatch.Spot(P1.first, P1.second)),
+            coveredMs = 10 * MINUTE,
+            lastCreditAt = 10 * MINUTE,
+            findMyType = "AirTag",
+        )
+        val young = TrackerWatch.Episode(
+            id = "ble:$newMac",
+            deviceKey = "BLE:$newMac",
+            name = "Tag",
+            mac = newMac,
+            rssi = -40,
+            startedAt = now,
+            lastHeard = now,
+            spots = listOf(TrackerWatch.Spot(P2.first, P2.second)),
+            coveredMs = 0L,
+            lastCreditAt = now,
+            findMyType = "Find My accessory",
+        )
+        val result = TrackerWatch.follow(
+            listOf(old, young),
+            emptyList(),
+            emptySet(),
+            null,
+            null,
+            now,
+            enabled = true,
+            carries = listOf(TrackerWatch.AddressCarry("BLE:$oldMac", oldMac, "BLE:$newMac", newMac)),
+        )
+        val episode = result.episodes.single()
+        assertEquals("ble:$newMac", episode.id)
+        assertEquals(0L, episode.startedAt)
+        assertEquals(2, episode.spots.size)
+        assertEquals(10 * MINUTE, episode.coveredMs)
+        assertEquals(now, episode.lastHeard)
+        assertEquals("Tag", episode.name)
+        assertEquals(-40, episode.rssi)
+        assertEquals("Find My accessory", episode.findMyType)
+        assertFalse(episode.raised)
+        assertTrue(result.ready.isEmpty())
+    }
+
+    @Test
+    fun aSmartTagClockStaysOnItsPrivacyId() {
+        val oldMac = "02:00:00:00:00:01"
+        val episode = TrackerWatch.Episode(
+            id = "smarttag:AABBCCDDEEFF0011",
+            deviceKey = "BLE:$oldMac",
+            name = "SmartTag",
+            mac = oldMac,
+            rssi = -50,
+            startedAt = 0L,
+            lastHeard = 0L,
+        )
+        val result = TrackerWatch.follow(
+            listOf(episode),
+            emptyList(),
+            emptySet(),
+            null,
+            null,
+            0L,
+            enabled = true,
+            carries = listOf(
+                TrackerWatch.AddressCarry(episode.deviceKey, oldMac, "BLE:02:00:00:00:00:02", "02:00:00:00:00:02"),
+            ),
+        )
+        assertEquals("smarttag:AABBCCDDEEFF0011", result.episodes.single().id)
+        assertEquals(oldMac, result.episodes.single().mac)
+    }
+
+    @Test
     fun openingTheWarnedRadioCountsAsSeeingIt() {
         val monitor = TrackerMonitor()
         val notice = walk(monitor, dult("00"))!!
@@ -328,6 +597,8 @@ class TrackerWatchTest {
         serviceUuids: List<String> = emptyList(),
         mine: Set<String> = emptySet(),
         pass: TrackerWatch.PassRule = TrackerWatch.PassRule(),
+        bar: TrackerWatch.Bar = TrackerWatch.Bar.STANDARD,
+        carries: List<TrackerWatch.AddressCarry> = emptyList(),
     ): TrackerWatch.Notice? = monitor.hear(
         hears = listOf(
             TrackerWatch.Hear(
@@ -345,6 +616,8 @@ class TrackerWatchTest {
         placesOn = false,
         placeFresh = emptyList(),
         pass = pass,
+        bar = bar,
+        carries = carries,
     )
 
     private fun fastRule(highway: Boolean) = TrackerWatch.PassRule(
@@ -359,11 +632,12 @@ class TrackerWatchTest {
         monitor: TrackerMonitor,
         until: Long,
         rule: TrackerWatch.PassRule,
+        bar: TrackerWatch.Bar = TrackerWatch.Bar.STANDARD,
     ): TrackerWatch.Notice? {
         var notice: TrackerWatch.Notice? = null
         var at = 0L
         while (at <= until) {
-            notice = step(monitor, at, P1, dult("00"), pass = rule) ?: notice
+            notice = step(monitor, at, P1, dult("00"), pass = rule, bar = bar) ?: notice
             at += 30_000L
         }
         return notice
@@ -431,5 +705,6 @@ class TrackerWatchTest {
         val P1 = 38.0 to -77.0
         val P2 = 38.001 to -77.0
         val P3 = 38.002 to -77.0
+        val P4 = 38.003 to -77.0
     }
 }

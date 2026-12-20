@@ -2,6 +2,7 @@
  * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 60c8ecc).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
  * Modified for Sotreus: package renamed.
+ * Updated with changes from upstream commit 62df564.
  */
 package app.sotreus.intelligence.fieldwatch
 
@@ -107,7 +108,7 @@ object Sidewalk {
         )
     }
 
-    fun isAmaUuid(uuid: String): Boolean = "03FE" in uuidAliases(uuid)
+    fun isAmaUuid(uuid: String): Boolean = "FE03" in uuidAliases(uuid)
 
     private fun hexToBytes(hex: String): ByteArray? {
         val h = hex.filter { it.isLetterOrDigit() }

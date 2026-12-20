@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "日本語",
   "languageTag": "ja",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "今",
     "nav_settings": "設定",
@@ -23,6 +23,7 @@
     "family_adj_audio": "音声",
     "family_adj_other": "その他",
     "entity_wifi_ap": "Wi-Fiアクセスポイント",
+    "confidence_high": "高",
     "confidence_medium": "中",
     "confidence_low": "低",
     "label_mine": "自分の",
@@ -34,6 +35,8 @@
     "now": "今",
     "export_title": "書き出し",
     "route_recenter": "中心に戻す",
+    "route_view_close": "近い表示",
+    "route_view_whole": "経路全体",
     "heat_weak": "弱い",
     "heat_strong": "強い",
     "export_format_atak": "ATAKデータパッケージ",
@@ -50,6 +53,7 @@
     "ctx_kv_rid_emergency": "緊急",
     "ctx_kv_rid_auth": "認証",
     "ctx_kv_signal": "信号",
+    "ctx_kv_address": "無線アドレス",
     "ctx_kv_last_heard": "最終受信",
     "ctx_clear_confirm": "削除",
     "ctx_scene_live": "ライブ",
@@ -81,6 +85,7 @@
     "meta_vendor": "ベンダー",
     "meta_service_data": "サービスデータ",
     "meta_connectable": "接続可能",
+    "meta_standard": "標準",
     "meta_yes": "はい",
     "meta_no": "いいえ",
     "entity_notes": "メモ",
@@ -159,6 +164,7 @@
     "perm_not_now": "今はしない",
     "perm_granted": "許可",
     "perm_continue": "続行",
+    "about_strength_kicker": "信号強度",
     "place_rename": "名前変更",
     "places_title": "場所",
     "places_kicker": "場所",
@@ -216,6 +222,7 @@
     "signatures_export": "シグネチャを書き出し",
     "field_low": "低",
     "field_medium": "中",
+    "field_high": "高",
     "field_cameras_title": "既知のカメラ"
   }
 }

@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Македонски",
   "languageTag": "mk",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Сега",
     "nav_settings": "Нагодувања",
@@ -23,6 +23,7 @@
     "family_adj_audio": "Аудио",
     "family_adj_other": "Други",
     "entity_wifi_ap": "Пристапна точка Wi-Fi",
+    "confidence_high": "Висока",
     "confidence_medium": "умерено",
     "confidence_low": "Ниско",
     "label_mine": "Мое",
@@ -39,6 +40,8 @@
     "duration_s": "%1$d с",
     "export_title": "Извоз",
     "route_recenter": "Центрирај",
+    "route_view_close": "Блисок приказ",
+    "route_view_whole": "Цела патека",
     "heat_weak": "Слаб",
     "heat_strong": "Силен",
     "export_format_atak": "Пакет ATAK",
@@ -55,6 +58,7 @@
     "ctx_kv_rid_emergency": "Итност",
     "ctx_kv_rid_auth": "Автентикација",
     "ctx_kv_signal": "Сигнал",
+    "ctx_kv_address": "Адреса на радио",
     "ctx_kv_last_heard": "Последно слушнато",
     "ctx_clear_confirm": "Избриши",
     "ctx_scene_live": "Во живо",
@@ -86,6 +90,7 @@
     "meta_vendor": "Производител",
     "meta_service_data": "Податоци за услуга",
     "meta_connectable": "Поврзливо",
+    "meta_standard": "Стандард",
     "meta_yes": "Да",
     "meta_no": "Не",
     "entity_notes": "Белешки",
@@ -165,6 +170,7 @@
     "perm_not_now": "Не сега",
     "perm_granted": "доделено",
     "perm_continue": "Продолжи",
+    "about_strength_kicker": "Јачина на сигнал",
     "place_rename": "Преименувај",
     "places_title": "Места",
     "places_kicker": "Места",
@@ -221,6 +227,7 @@
     "signatures_export": "Извези потписи",
     "field_low": "Ниско",
     "field_medium": "умерено",
+    "field_high": "Висока",
     "field_cameras_title": "Познати камери"
   }
 }

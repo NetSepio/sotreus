@@ -1,12 +1,12 @@
 /*
- * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 9e947a0).
+ * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 62df564).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
  * Modified for Sotreus: package renamed.
  */
 package app.sotreus.intelligence.fieldwatch
 
+import java.util.LinkedHashMap
 import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.Serializable
 
 data class DecodedFieldValue(
@@ -54,21 +54,85 @@ fun List<LiveDecodeChip>.reportLabels(): List<String> =
  * Not a matcher — [SignatureEngine.match] still decides the label.
  */
 object SignatureFieldDecoder {
-    private val cache = ConcurrentHashMap<String, List<DecodedFieldValue>>()
+    /**
+     * Parsed advertisements. A repeated packet stays. A one-time tail is dropped
+     * once the cap is full, and the next time it is seen it is parsed again.
+     */
+    internal const val DECODE_CACHE_MAX = 2_048
+
+    // A pack can change the scale, units, gates or labels without changing the ID or payload.
+    private data class DecodeKey(val id: String, val name: String, val decode: FleetDecode, val hex: String)
+
+    private val cacheLock = Any()
+    private val cache = object : LinkedHashMap<DecodeKey, List<DecodedFieldValue>>(DECODE_CACHE_MAX, 0.75f, true) {
+        override fun removeEldestEntry(
+            eldest: MutableMap.MutableEntry<DecodeKey, List<DecodedFieldValue>>,
+        ): Boolean = size > DECODE_CACHE_MAX
+    }
+
+    internal fun decodeCacheSize(): Int = synchronized(cacheLock) { cache.size }
+
+    private fun cachedParse(
+        key: DecodeKey,
+        produce: () -> List<DecodedFieldValue>,
+    ): List<DecodedFieldValue> {
+        synchronized(cacheLock) {
+            cache[key]?.let { return it }
+        }
+        val parsed = produce()
+        synchronized(cacheLock) {
+            cache[key]?.let { return it }
+            cache[key] = parsed
+            return parsed
+        }
+    }
+
+    /** One map for this fleet list. A catalog update replaces the list. */
+    private class FleetIndex(val fleets: List<Fleet>, val byId: Map<String, Fleet>)
+
+    @Volatile private var fleetIndex: FleetIndex? = null
+
+    private fun fleetsById(fleets: List<Fleet>): Map<String, Fleet> {
+        val hit = fleetIndex
+        if (hit != null && hit.fleets === fleets) return hit.byId
+        val next = FleetIndex(fleets, fleets.associateBy { it.id })
+        fleetIndex = next
+        return next.byId
+    }
 
     fun decodeSighting(device: Sighting, fleets: List<Fleet>): List<DecodedFieldValue> {
         if (device.fleetIds.isEmpty()) return emptyList()
         if (device.kind != RadioKind.BLE && device.kind != RadioKind.WIFI) return emptyList()
-        val byId = fleets.associateBy { it.id }
+        val byId = fleetsById(fleets)
         val out = ArrayList<DecodedFieldValue>()
         for (id in device.fleetIds) {
             val fleet = byId[id] ?: continue
-            val decode = fleet.decode ?: continue
-            if (decode.fields.isEmpty()) continue
-            out += decodeFleet(fleet, decode, device)
+            val decode = fleet.decode
+            if (decode != null && decode.fields.isNotEmpty()) {
+                out += decodeFleet(fleet, decode, device)
+            }
+            when (id) {
+                SwitchBotMeter.FLEET_ID -> out += SwitchBotMeter.readings(fleet, device, out)
+                TpmsService.FLEET_ID -> out += TpmsService.readings(fleet, device, out)
+                VictronModel.FLEET_ID -> out += VictronModel.readings(fleet, device, out)
+            }
         }
         return out
     }
+
+    /**
+     * Live-list hexagon. A Decode fields map, or readings the app keeps
+     * when the signature has no map. TPMS service and Victron are the second kind.
+     * SwitchBot has a map and also has app readings, so the mark stays if that map is cleared.
+     */
+    fun marksLiveDecode(fleet: Fleet): Boolean =
+        fleet.decode != null || fleet.id in APP_READINGS
+
+    private val APP_READINGS = setOf(
+        SwitchBotMeter.FLEET_ID,
+        TpmsService.FLEET_ID,
+        VictronModel.FLEET_ID,
+    )
 
     /** Labels for decode fields marked live. Cached with the field parse. No fleet id is special. */
     fun liveChips(device: Sighting, fleets: List<Fleet>): List<LiveDecodeChip> {
@@ -92,20 +156,13 @@ object SignatureFieldDecoder {
         val out = ArrayList<DecodedFieldValue>()
         val seen = HashSet<String>()
         for ((bytes, hex) in candidates) {
-            val key = cacheKey(fleet.id, decode, hex)
-            val parsed = cache[key] ?: parse(fleet, decode, bytes).also { cache[key] = it }
+            val key = DecodeKey(fleet.id, fleet.name, decode, hex)
+            val parsed = cachedParse(key) { parse(fleet, decode, bytes) }
             for (row in parsed) {
                 if (seen.add(row.id)) out += row
             }
         }
         return out
-    }
-
-    private fun cacheKey(fleetId: String, decode: FleetDecode, hex: String): String {
-        val fp = decode.fields.joinToString(",") {
-            "${it.id}:${it.offset}:${it.type}:${it.resolvedLength()}:${it.live}:${it.liveEmphasis}:${it.enumNotes}"
-        }
-        return "$fleetId|${decode.source}|$hex|$fp"
     }
 
     private fun payloads(decode: FleetDecode, device: Sighting): List<Pair<ByteArray, String>> {
@@ -423,6 +480,7 @@ fun Sighting.withLiveDecode(fleets: List<Fleet>): Sighting {
         chips += LiveDecodeChip(LanguageText.text("sw.chip"), emphasis = true)
     }
     facts.bthome?.chip()?.let { chips += it }
+    chips += AdvertisedRead.liveChips(this)
     payloadAuth?.chipLabel()?.let { chips += LiveDecodeChip(it, emphasis = false) }
     val id = SmartTag.separatedId(this)
     return if (chips == liveDecode && id == smartTagId) this else copy(liveDecode = chips, smartTagId = id)

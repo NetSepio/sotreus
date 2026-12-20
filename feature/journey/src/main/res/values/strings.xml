@@ -133,7 +133,14 @@
     <string name="camera_red">Red-light camera</string>
     <string name="camera_gunshot">Gunshot detector</string>
     <string name="camera_other">Camera</string>
-    <string name="camera_faces">faces %1$s</string>
+    <string name="camera_brand">Brand: %1$s</string>
+    <string name="camera_operator">Operator: %1$s</string>
+    <string name="camera_mount">Mount: %1$s</string>
+    <string name="camera_zone">Area: %1$s</string>
+    <string name="camera_checked">Last checked: %1$s</string>
+    <string name="camera_edited">Map edited: %1$s</string>
+    <string name="camera_stale">Over two years since the last edit or check</string>
+    <string name="camera_faces">Facing: %1$s</string>
     <string name="camera_label">%1$s · mapped, not sensed</string>
     <string name="route_cameras_header">Known cameras within 150 m of this path</string>
     <string name="route_cameras_chip">Network</string>

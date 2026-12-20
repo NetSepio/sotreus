@@ -38,6 +38,7 @@ import app.sotreus.edge.protocol.EdgeTime
 import app.sotreus.edge.protocol.SightingBody
 import app.sotreus.edge.protocol.SightingKind
 import app.sotreus.intelligence.fieldwatch.Observation
+import app.sotreus.intelligence.fieldwatch.WifiObservation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -537,8 +538,7 @@ class EdgeHub @Inject constructor(
                     runCatching { l.liveAll() }.onSuccess { (rows, _) ->
                         val now = System.currentTimeMillis()
                         rows.forEach { row ->
-                            val key = EdgeObservations.key(row.kind, row.address)
-                            val body = synchronized(bodies) { bodies[key] } ?: EdgeObservations.bare(row.kind, row.address, row.rssiLast, row.rssiMax)
+                            val body = synchronized(bodies) { EdgeObservations.liveBody(row, bodies) }
                             _observations.tryEmit(EdgeObservations.of(body, now - row.agoMs, row.rssiLast))
                         }
                         _state.update { it.copy(lastLiveMs = now, lastHeardMs = now, openSightings = rows.size) }
@@ -593,9 +593,7 @@ class EdgeHub @Inject constructor(
             is EdgeEvent.Obs -> requestSync()
             is EdgeEvent.Rssi -> {
                 _rssi.tryEmit(ev)
-                val kind = if (ev.kind == "ble") SightingKind.BLE else SightingKind.WIFI_AP
-                val key = EdgeObservations.key(kind, ev.address)
-                val body = synchronized(bodies) { bodies[key] } ?: EdgeObservations.bare(kind, ev.address, ev.rssi, ev.rssi)
+                val body = synchronized(bodies) { EdgeObservations.watchBody(ev, bodies) }
                 _observations.tryEmit(EdgeObservations.of(body, System.currentTimeMillis(), ev.rssi))
                 heard()
             }
@@ -627,7 +625,7 @@ class EdgeHub @Inject constructor(
         private const val SHARED_NETWORK_SYNC_MS = 10 * 60_000L
 
         /** Whether a live sighting key belongs to a Wi-Fi client asking for networks. */
-        fun isProbe(observation: Observation): Boolean = observation.extras == EdgeObservations.PROBE_EXTRAS
+        fun isProbe(observation: Observation): Boolean = observation.facts.wifiObservation == WifiObservation.EDGE_PROBE
 
         fun kindOf(observation: Observation): SightingKind = when {
             observation.kind == app.sotreus.intelligence.fieldwatch.RadioKind.BLE -> SightingKind.BLE

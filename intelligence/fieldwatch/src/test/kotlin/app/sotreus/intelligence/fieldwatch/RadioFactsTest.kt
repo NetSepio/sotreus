@@ -1,5 +1,5 @@
 /*
- * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 9e947a0).
+ * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 62df564).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
  * Modified for Sotreus: package renamed.
  */
@@ -141,8 +141,8 @@ class RadioFactsTest {
 
     @Test
     fun laterShorterSidewalkReplacesTheRegistrationBlock() {
-        val registration = Sidewalk.read(listOf(MfgRecord(0x0171, "0433DEAD")), listOf("03FE"))!!
-        val presence = Sidewalk.read(listOf(MfgRecord(0x0171, "2121")), listOf("03FE"))!!
+        val registration = Sidewalk.read(listOf(MfgRecord(0x0171, "0433DEAD")), listOf("FE03"))!!
+        val presence = Sidewalk.read(listOf(MfgRecord(0x0171, "2121")), listOf("FE03"))!!
         val stored = RadioFacts(
             mfgRecords = listOf(MfgRecord(0x0171, "0433DEAD")),
             sidewalk = registration,
@@ -155,7 +155,7 @@ class RadioFactsTest {
         assertEquals(presence, merged.sidewalk)
         // Different application-id prefixes stay as two records. The longer hex is not the facts.
         assertEquals(listOf("0433DEAD", "2121"), merged.mfgRecords.map { it.dataHex })
-        val fragment = RadioFacts(sidewalk = Sidewalk.read(listOf(MfgRecord(0x0171, "04")), listOf("03FE")))
+        val fragment = RadioFacts(sidewalk = Sidewalk.read(listOf(MfgRecord(0x0171, "04")), listOf("FE03")))
         assertNull(fragment.sidewalk)
         assertEquals(presence, merged.merge(fragment).sidewalk)
         assertEquals(presence, merged.merge(RadioFacts()).sidewalk)
@@ -201,5 +201,38 @@ class RadioFactsTest {
         assertNull(empty.bthome)
         assertEquals(shut.bthome, shut.merge(empty).bthome)
         assertEquals(shut.bthome, shut.merge(RadioFacts()).bthome)
+    }
+
+    @Test
+    fun aLaterBeaconKeepsLoadAndNamedRadiosUntilItSendsThemAgain() {
+        val radio = ApRadio("AA:BB:CC:DD:EE:11", name = "Guest")
+        val kept = RadioFacts(bssLoad = BssLoad(14, 50), apRadios = listOf(radio))
+        val again = kept.merge(RadioFacts())
+        assertEquals(BssLoad(14, 50), again.bssLoad)
+        assertEquals(listOf(radio), again.apRadios)
+        val cleared = kept.merge(RadioFacts(bssLoad = BssLoad(0, 0), apRadios = emptyList()))
+        assertEquals(0, cleared.bssLoad!!.stations)
+        assertEquals(0, cleared.bssLoad!!.busyPercent)
+        assertEquals(emptyList<ApRadio>(), cleared.apRadios)
+        assertEquals(
+            listOf("Devices it reports" to "0", "Channel busy" to "0%"),
+            RadioFacts.claims("", false, cleared).takeLast(2),
+        )
+    }
+
+    @Test
+    fun aLaterBeaconKeepsCountryAndCiscoNameUntilItSendsThemAgain() {
+        LanguageText.clear()
+        val kept = RadioFacts(country = "US", ciscoName = "Lobby")
+        val again = kept.merge(RadioFacts())
+        assertEquals("US", again.country)
+        assertEquals("Lobby", again.ciscoName)
+        val replaced = kept.merge(RadioFacts(country = "DE", ciscoName = "Hall"))
+        assertEquals("DE", replaced.country)
+        assertEquals("Hall", replaced.ciscoName)
+        assertEquals(
+            listOf("Country" to "DE", "AP name" to "Hall"),
+            RadioFacts.claims("", false, replaced),
+        )
     }
 }

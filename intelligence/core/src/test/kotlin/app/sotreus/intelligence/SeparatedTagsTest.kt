@@ -3,6 +3,7 @@ package app.sotreus.intelligence
 import app.sotreus.core.model.AttentionHeadline
 import app.sotreus.core.model.AttentionReasonKind
 import app.sotreus.core.model.Confidence
+import app.sotreus.core.model.FinderSensitivity
 import app.sotreus.core.model.UserEntityState
 import app.sotreus.intelligence.fieldwatch.MfgRecord
 import app.sotreus.intelligence.fieldwatch.Observation
@@ -40,6 +41,30 @@ class SeparatedTagsTest {
         rawHex = "", extras = "", firstSeen = 0, lastSeen = now, hitCount = 1, fleetIds = emptySet(), rssiHistory = emptyList(),
         presence = emptyList(), facts = facts,
     )
+
+    @Test fun changingSensitivityKeepsEvidenceWhileEnabledAndDisablingClearsIt() {
+        hear(0, home, dult(true))
+        hear(8, street, dult(true))
+        tags.turn(true, FinderSensitivity.HIGH)
+        hear(15, street, dult(true))
+        assertEquals(SeparatedTags.Evidence(15, 2), tags.evidence("ble:AA"))
+        tags.turn(true, FinderSensitivity.LOW)
+        hear(30, shop, dult(true))
+        hear(45, shop, dult(true))
+        assertNull(tags.evidence("ble:AA"))
+        hear(60, TrackerWatch.Spot(40.006, -80.0), dult(true))
+        assertEquals(SeparatedTags.Evidence(60, 4), tags.evidence("ble:AA"))
+        tags.turn(false)
+        tags.turn(true, FinderSensitivity.HIGH)
+        assertNull(tags.evidence("ble:AA"))
+    }
+
+    @Test fun highSensitivityStillRequiresRepeatedSightings() {
+        tags.turn(true, FinderSensitivity.HIGH)
+        hear(0, home, dult(true))
+        hear(15, street, dult(true))
+        assertNull(tags.evidence("ble:AA"))
+    }
 
     @Test fun thirtyMinutesAtThreePlaces() {
         hear(0, home, dult(true))

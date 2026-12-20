@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Magyar",
   "languageTag": "hu",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Most",
     "nav_settings": "Beállítások",
@@ -23,6 +23,7 @@
     "family_adj_audio": "Hang",
     "family_adj_other": "Egyéb",
     "entity_wifi_ap": "Wi-Fi hozzáférési pont",
+    "confidence_high": "Magas",
     "confidence_medium": "közepes",
     "confidence_low": "Kevés",
     "label_mine": "Saját",
@@ -37,6 +38,8 @@
     "duration_min": "%1$d perc",
     "export_title": "Exportál",
     "route_recenter": "Újra középre",
+    "route_view_close": "Közeli nézet",
+    "route_view_whole": "Teljes útvonal",
     "heat_weak": "Gyenge",
     "heat_strong": "Erős",
     "export_format_atak": "ATAK-csomag",
@@ -53,6 +56,7 @@
     "ctx_kv_rid_emergency": "Vészhelyzet",
     "ctx_kv_rid_auth": "Hitelesítés",
     "ctx_kv_signal": "Jel",
+    "ctx_kv_address": "Rádió címe",
     "ctx_kv_last_heard": "Utoljára hallva",
     "ctx_clear_confirm": "Törlés",
     "ctx_scene_live": "Élő",
@@ -163,6 +167,7 @@
     "perm_not_now": "Most nem",
     "perm_granted": "megadva",
     "perm_continue": "Folytatás",
+    "about_strength_kicker": "Jelerősség",
     "place_rename": "Átnevezés",
     "places_title": "Helyek",
     "places_kicker": "Helyek",
@@ -219,6 +224,7 @@
     "signatures_export": "Szignatúrák exportálása",
     "field_low": "Kevés",
     "field_medium": "közepes",
+    "field_high": "Magas",
     "field_cameras_title": "Ismert kamerák"
   }
 }

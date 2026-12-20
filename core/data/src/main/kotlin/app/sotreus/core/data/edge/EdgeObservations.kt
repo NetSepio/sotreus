@@ -2,7 +2,9 @@ package app.sotreus.core.data.edge
 
 import app.sotreus.core.model.RadioKind
 import app.sotreus.edge.protocol.BleSighting
+import app.sotreus.edge.protocol.EdgeEvent
 import app.sotreus.edge.protocol.Hex
+import app.sotreus.edge.protocol.LiveRow
 import app.sotreus.edge.protocol.Mac
 import app.sotreus.edge.protocol.SightingBody
 import app.sotreus.edge.protocol.SightingKind
@@ -13,6 +15,7 @@ import app.sotreus.intelligence.Fingerprint
 import app.sotreus.intelligence.fieldwatch.Observation
 import app.sotreus.intelligence.fieldwatch.RadioFacts
 import app.sotreus.intelligence.fieldwatch.VendorIeRecord
+import app.sotreus.intelligence.fieldwatch.WifiObservation
 import app.sotreus.sensing.radio.BleAdParser
 import app.sotreus.sensing.radio.BleAdParser.structured
 import app.sotreus.intelligence.fieldwatch.RadioKind as FwKind
@@ -23,9 +26,6 @@ import app.sotreus.intelligence.fieldwatch.RadioKind as FwKind
  * phone's own parser; the Edge does not classify (protocol §4).
  */
 object EdgeObservations {
-    /** Marks probe-request clients so they are not mixed with access points. */
-    const val PROBE_EXTRAS = "edge:probe"
-
     fun of(body: SightingBody, atMs: Long, rssi: Int = body.rssiLast): Observation = when (body) {
         is BleSighting -> ble(body, atMs, rssi)
         is WifiApSighting -> ap(body, atMs, rssi)
@@ -35,6 +35,24 @@ object EdgeObservations {
     fun key(body: SightingBody): String = Fingerprint.key(if (body is BleSighting) RadioKind.BLE else RadioKind.WIFI, body.address)
 
     fun key(kind: SightingKind, address: String): String = Fingerprint.key(if (kind == SightingKind.BLE) RadioKind.BLE else RadioKind.WIFI, address)
+
+    /** Keep the live row's role for watch readings even if we missed the full `seen` event. */
+    internal fun liveBody(row: LiveRow, bodies: MutableMap<String, SightingBody>): SightingBody {
+        val key = key(row.kind, row.address)
+        val cached = bodies[key]
+        when (row.kind) {
+            SightingKind.BLE -> if (cached is BleSighting) return cached
+            SightingKind.WIFI_AP -> if (cached is WifiApSighting) return cached
+            SightingKind.WIFI_PROBE -> if (cached is WifiProbeSighting) return cached
+        }
+        return bare(row.kind, row.address, row.rssiLast, row.rssiMax).also { bodies[key] = it }
+    }
+
+    internal fun watchBody(event: EdgeEvent.Rssi, bodies: Map<String, SightingBody>): SightingBody {
+        // The wire format uses "wifi" for both clients and access points.
+        val kind = if (event.kind == "ble") SightingKind.BLE else SightingKind.WIFI_AP
+        return bodies[key(kind, event.address)] ?: bare(kind, event.address, event.rssi, event.rssi)
+    }
 
     /** A body for a live row whose `seen` body was missed: address and signal only. */
     fun bare(kind: SightingKind, address: String, rssi: Int, rssiMax: Int): SightingBody = when (kind) {
@@ -102,7 +120,10 @@ object EdgeObservations {
             at = at,
             fresh = true,
             vendorIeOuis = listOfNotNull(ridIe?.oui),
-            facts = RadioFacts(capabilities = capabilities(a.auth), security = security(a.auth), vendorIes = listOfNotNull(ridIe)),
+            facts = RadioFacts(
+                capabilities = capabilities(a.auth), security = security(a.auth), vendorIes = listOfNotNull(ridIe),
+                wifiObservation = WifiObservation.EDGE_AP,
+            ),
         )
     }
 
@@ -118,10 +139,10 @@ object EdgeObservations {
         manufacturerId = null,
         manufacturerDataHex = "",
         rawHex = "",
-        extras = PROBE_EXTRAS,
+        extras = "",
         at = at,
         fresh = true,
-        facts = RadioFacts(capabilities = "probe request"),
+        facts = RadioFacts(capabilities = "probe request", wifiObservation = WifiObservation.EDGE_PROBE),
     )
 
     fun frequency(channel: Int): Int = when (channel) {

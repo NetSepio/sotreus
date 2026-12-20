@@ -45,6 +45,7 @@ import app.sotreus.intelligence.fieldwatch.Observation
 import app.sotreus.intelligence.fieldwatch.PayloadLocation
 import app.sotreus.intelligence.fieldwatch.Rssi
 import app.sotreus.intelligence.fieldwatch.Sighting
+import app.sotreus.intelligence.fieldwatch.WifiObservation
 import app.sotreus.intelligence.fieldwatch.TrackerWatch
 import app.sotreus.intelligence.fieldwatch.serviceUuidRule
 import app.sotreus.intelligence.fieldwatch.withLiveDecode
@@ -138,11 +139,6 @@ class ObservationPipeline @Inject constructor(
     /** Set while low battery has this phone's scans in Battery saver. */
     @Volatile var lowBatteryPct: Int? = null
 
-    /** Wi-Fi keys the Edge reported as clients asking for networks (probe requests). */
-    private val wifiClients = HashSet<String>()
-
-    fun markWifiClient(key: String) = synchronized(lock) { wifiClients += key }
-
     private val _snapshot = MutableStateFlow(LiveSnapshot())
     val snapshot: StateFlow<LiveSnapshot> = _snapshot.asStateFlow()
 
@@ -195,7 +191,12 @@ class ObservationPipeline @Inject constructor(
 
     fun lastHeard(entityId: String): Long? = synchronized(lock) { sightings.live[entityId]?.lastSeen }
 
-    /** The live Fieldwatch sighting for detail screens (radio metadata). */
+    /** Compare only radios actually heard by this source. Never mix demo data into real counts. */
+    fun wifiPeers(entityId: String): List<Sighting> = synchronized(lock) {
+        val simulated = entityId in simulatedIds
+        sightings.live.values.filter { it.kind == FwKind.WIFI && (it.key in simulatedIds) == simulated }
+    }
+
     fun sighting(entityId: String): Sighting? = synchronized(lock) { sightings.live[entityId] }
 
     suspend fun onStart(now: Long) = mutex.withLock {
@@ -238,7 +239,7 @@ class ObservationPipeline @Inject constructor(
             tagPlusCodes = settings.plusCodeTags
             locateAll = settings.autoPlaces == true
             stopHistoryEnabled = settings.trackerStopHistory
-            separated.turn(settings.separatedTags)
+            separated.turn(settings.separatedTags, settings.finderSensitivity)
             insights.tick(now, activeSession?.id, location.latest.value?.speedMps)
             placeByLocation = settings.currentPlaceByLocation
             bindSession(now)
@@ -268,13 +269,21 @@ class ObservationPipeline @Inject constructor(
             dirty.clear()
             sightings.evictOlderThan(now - EVICT_MS)
             trails.keys.retainAll(sightings.live.keys)
+            classified.keys.retainAll(sightings.live.keys)
         }
         if (batch.isEmpty()) return
 
-        val toClassify = batch.filter { stamp(it) != classified[it.key]?.first }
+        val changed = HashMap<String, String>()
+        val toClassify = batch.filter { row ->
+            val stamp = stamp(row)
+            if (stamp == classified[row.key]?.first) false else {
+                changed[row.key] = stamp
+                true
+            }
+        }
         if (toClassify.isNotEmpty()) {
             classifier.classify(toClassify, now).forEach { (key, c) ->
-                toClassify.firstOrNull { it.key == key }?.let { classified[key] = stamp(it) to c }
+                classified[key] = changed.getValue(key) to c
             }
         }
         batch = batch.map { row ->
@@ -345,9 +354,9 @@ class ObservationPipeline @Inject constructor(
             observations.insert(evidence)
         }
         if (edge != null) {
-            val clients = synchronized(lock) { batch.map { it.key }.filter { it in wifiClients } }
+            val clients = batch.filter { it.facts.wifiObservation == WifiObservation.EDGE_PROBE }.map { it.key }
             if (clients.isNotEmpty()) edgeDao.setWifiRole(clients, WifiRole.CLIENT)
-            val aps = batch.filter { it.kind == FwKind.WIFI && it.key !in clients }.map { it.key }
+            val aps = batch.filter { it.facts.wifiObservation == WifiObservation.EDGE_AP }.map { it.key }
             if (aps.isNotEmpty()) edgeDao.setWifiRole(aps, WifiRole.AP)
         }
         located.forEach { (key, t) -> edgeDao.setEntityLocated(key, t.atMs, t.lat, t.lon, t.accuracyM, t.source) }
@@ -391,8 +400,14 @@ class ObservationPipeline @Inject constructor(
         edgeFixedNow = edgeLocator?.locate(now)?.source == LocationSource.EDGE_FIXED,
     )
 
-    private fun stamp(s: Sighting): String =
-        "${classifier.revision}|${s.name}|${s.serviceUuids.sorted()}|${s.manufacturerId}|${s.manufacturerDataHex}|${s.vendorIeOuis.sorted()}|${s.facts}"
+    private fun stamp(s: Sighting): String {
+        // Beacon load and advertised neighbor lists can change on every scan. They are detail
+        // rows only. Keep them out of the signature cache, where they would also duplicate names.
+        val facts = if (s.kind == FwKind.WIFI) s.facts.copy(
+            wps = null, bssLoad = null, apRadios = null, country = null, ciscoName = null,
+        ) else s.facts
+        return "${classifier.revision}|${s.name}|${s.hiddenSsid}|${s.serviceUuids.sorted()}|${s.manufacturerId}|${s.manufacturerDataHex}|${s.vendorIeOuis.sorted()}|$facts"
+    }
 
     private fun toEntity(s: Sighting, kind: RadioKind, c: Classification?, existing: EntityEntity?, count: Int): EntityEntity {
         val address = s.mac
@@ -726,7 +741,11 @@ class ObservationPipeline @Inject constructor(
                 simulated = s.key in simulatedIds,
                 decodedStatus = s.liveDecode.joinToString(" · ") { it.reportLabel() }.ifBlank { null },
                 vendor = s.vendor,
-                wifiRole = if (kind == RadioKind.WIFI) (if (synchronized(lock) { s.key in wifiClients }) WifiRole.CLIENT else WifiRole.AP) else null,
+                wifiRole = when {
+                    kind != RadioKind.WIFI -> null
+                    s.facts.wifiObservation == WifiObservation.EDGE_PROBE -> WifiRole.CLIENT
+                    else -> WifiRole.AP
+                },
                 guessConfidence = c?.guessConfidence ?: Confidence.LOW,
                 hasRemoteId = s.facts.vendorIes.any { it.oui == "FA:0B:BC" || FrenchRid.isPlate(it) } || s.serviceUuids.any { serviceUuidRule(it) == "FFFA" },
             )

@@ -30,6 +30,10 @@ Fieldwatch (https://github.com/OffGridPete/Fieldwatch)
   Version 1.3.2 takes the signature catalog (141), the appearance rule, finder-tag owner status and
   Bluetooth advertisement details from upstream commit 9e947a0 (Fieldwatch 1.2.5), with the same
   exclusions. The Japanese pack is marked upstream as an AI draft that has not been reviewed.
+  Version 1.3.3 takes catalog 170, signature matching, Bluetooth readings, Find My types, tracker
+  thresholds, Wi-Fi beacon details, same-name and channel comparisons, and camera metadata from
+  upstream commit 62df564 (Fieldwatch 1.2.7). The camera file reader and writer are adapted from
+  FlockFiles. Sotreus keeps its own observation pipeline, map presentation and network controls.
   Each ported file names the commit it follows.
   Fieldwatch is a trademark of Off Grid Pete LLC (registration pending). Sotreus is a separate app and
   is not made or reviewed by Off Grid Pete LLC.

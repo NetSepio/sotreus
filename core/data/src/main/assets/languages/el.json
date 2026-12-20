@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Ελληνικά",
   "languageTag": "el",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Τώρα",
     "nav_settings": "Ρυθμίσεις",
@@ -23,6 +23,7 @@
     "family_adj_audio": "Ήχος",
     "family_adj_other": "Άλλα",
     "entity_wifi_ap": "Σημείο πρόσβασης Wi-Fi",
+    "confidence_high": "Υψηλή",
     "confidence_medium": "μέτριο",
     "confidence_low": "Χαμηλή",
     "label_mine": "Δικά μου",
@@ -39,6 +40,8 @@
     "duration_s": "%1$d δευ",
     "export_title": "Εξαγωγή",
     "route_recenter": "Κεντράρισμα",
+    "route_view_close": "Κοντινή προβολή",
+    "route_view_whole": "Όλη η διαδρομή",
     "heat_weak": "Ασθενές",
     "heat_strong": "Ισχυρό",
     "export_format_atak": "Πακέτο ATAK",
@@ -55,6 +58,7 @@
     "ctx_kv_rid_emergency": "Έκτακτη ανάγκη",
     "ctx_kv_rid_auth": "Ταυτοποίηση",
     "ctx_kv_signal": "Σήμα",
+    "ctx_kv_address": "Διεύθυνση ραδιοφώνου",
     "ctx_kv_last_heard": "Τελευταία ακρόαση",
     "ctx_clear_confirm": "Διαγραφή",
     "ctx_scene_live": "Ζωντανά",
@@ -86,6 +90,7 @@
     "meta_vendor": "Προμηθευτής",
     "meta_service_data": "Δεδομένα υπηρεσίας",
     "meta_connectable": "Συνδέσιμο",
+    "meta_standard": "Στάνταρ",
     "meta_yes": "Ναι",
     "meta_no": "Όχι",
     "entity_notes": "Σημειώσεις",
@@ -165,6 +170,7 @@
     "perm_not_now": "Όχι τώρα",
     "perm_granted": "δόθηκε",
     "perm_continue": "Συνέχεια",
+    "about_strength_kicker": "Ισχύς σήματος",
     "place_rename": "Μετονομασία",
     "places_title": "Μέρη",
     "places_kicker": "Μέρη",
@@ -221,6 +227,7 @@
     "signatures_export": "Εξαγωγή υπογραφών",
     "field_low": "Χαμηλή",
     "field_medium": "μέτριο",
+    "field_high": "Υψηλή",
     "field_cameras_title": "Γνωστές κάμερες"
   }
 }

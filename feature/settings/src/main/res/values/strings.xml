@@ -257,7 +257,11 @@
     <string name="field_tools_title">Field tools</string>
     <string name="field_tools_lead">Local evidence tools. Each location or network feature is a separate choice.</string>
     <string name="field_separated">Separated finder tags</string>
-    <string name="field_separated_sub">Adds an Attention item when a tag that says it is away from its owner is heard for 30 minutes, at 3 places at least 100 m apart. Uses this phone’s location while Sotreus is open or a Journey uses it. Only the minutes and the number of places are kept.</string>
+    <string name="field_separated_sub">Adds an Attention item when a tag that says it is away from its owner is heard repeatedly at places at least 100 m apart. Uses this phone’s location while Sotreus is open or a Journey uses it. Only the minutes and the number of places are kept.</string>
+    <string name="field_finder_sensitivity">Separated tag sensitivity</string>
+    <string name="field_finder_low">Low · 60 min, 4 places, up to 20 min between sightings</string>
+    <string name="field_finder_standard">Standard · 30 min, 3 places, up to 20 min between sightings</string>
+    <string name="field_finder_high">High · 15 min, 2 places, up to 10 min between sightings</string>
     <string name="field_stops">Remember tracker stops</string>
     <string name="field_stops_sub">Save where this phone heard a tracker with a confirmed stable identifier. Up to eight stops, for seven days. Coordinates are stored separately from routes. Unknown and rotating BLE addresses are skipped.</string>
     <string name="field_clear_stops">Clear tracker stop history</string>
@@ -328,7 +332,8 @@
     <string name="field_cameras_size_plates">about 38 MB</string>
     <string name="field_cameras_size_others">about 0.6 MB</string>
     <string name="field_cameras_missing">Not on this phone (%1$s download)</string>
-    <string name="field_cameras_saved">%1$s saved · %2$s</string>
+    <string name="field_cameras_age">This list was last checked %1$d days ago. Update it to check for changes.</string>
+    <string name="field_cameras_saved">%1$s saved · checked %2$s</string>
     <string name="field_cameras_downloading">Downloading · %1$d%%</string>
     <string name="field_cameras_reading">Reading the list…</string>
     <string name="field_cameras_failed_kept">%1$s The saved list is kept.</string>

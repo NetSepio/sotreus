@@ -24,7 +24,12 @@ internal class LiveSightings {
     fun upsert(key: String, observation: Observation): Sighting {
         val mac = MacUtil.normalize(observation.mac)
         val now = if (observation.at > 0L) observation.at else System.currentTimeMillis()
-        val existing = live[key]
+        // Do not carry an AP's name, channel or beacon claims to a probe or a different receiver.
+        val previous = live[key]
+        val changedRole = observation.kind == RadioKind.WIFI && previous != null &&
+            previous.facts.wifiObservation != observation.facts.wifiObservation
+        if (changedRole && !observation.fresh) return checkNotNull(previous)
+        val existing = previous.takeUnless { changedRole }
         if (observation.kind == RadioKind.WIFI && !observation.fresh && existing != null) {
             // A cached (not fresh) Wi-Fi result must not refresh freshness.
             val next = existing.copy(

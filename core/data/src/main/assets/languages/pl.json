@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Polski",
   "languageTag": "pl",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Teraz",
     "nav_settings": "Ustawienia",
@@ -23,6 +23,7 @@
     "family_adj_audio": "Dźwięk",
     "family_adj_other": "Inne",
     "entity_wifi_ap": "Punkt dostępu Wi-Fi",
+    "confidence_high": "Wysoka",
     "confidence_medium": "umiarkowany",
     "confidence_low": "Niski",
     "label_mine": "Moje",
@@ -35,6 +36,8 @@
     "now": "Teraz",
     "export_title": "Eksport",
     "route_recenter": "Wyśrodkuj",
+    "route_view_close": "Widok z bliska",
+    "route_view_whole": "Cała trasa",
     "heat_weak": "Słaby",
     "heat_strong": "Silny",
     "export_format_atak": "Paczka ATAK",
@@ -51,6 +54,7 @@
     "ctx_kv_rid_emergency": "Awaria",
     "ctx_kv_rid_auth": "Uwierzytelnienie",
     "ctx_kv_signal": "Sygnał",
+    "ctx_kv_address": "Adres radia",
     "ctx_kv_last_heard": "Ostatnio słyszane",
     "ctx_clear_confirm": "Usuń",
     "ctx_scene_live": "Na żywo",
@@ -158,6 +162,7 @@
     "perm_not_now": "Nie teraz",
     "perm_granted": "przyznano",
     "perm_continue": "Dalej",
+    "about_strength_kicker": "Siła sygnału",
     "place_rename": "Zmień nazwę",
     "places_title": "Miejsca",
     "places_kicker": "Miejsca",
@@ -214,6 +219,7 @@
     "signatures_export": "Eksportuj sygnatury",
     "field_low": "Niski",
     "field_medium": "umiarkowany",
+    "field_high": "Wysoka",
     "field_cameras_title": "Znane kamery"
   }
 }

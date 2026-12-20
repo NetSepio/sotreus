@@ -1,5 +1,5 @@
 /*
- * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 9e947a0).
+ * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 62df564).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
  * Modified for Sotreus: package renamed; only the lines Sotreus shows.
  */
@@ -8,6 +8,32 @@ package app.sotreus.intelligence.fieldwatch
 /** On-screen sentences moved onto the language map. Wording is unchanged. */
 internal object ChromeLines {
     val all: List<EnglishLine> = listOf(
+        en("ui.wifi.channel.others", "This phone has heard {n} others on this channel", LanguageSlot.BODY),
+        en("ui.wifi.channel.other", "This phone has heard 1 other on this channel", LanguageSlot.BODY),
+        en("ui.wifi.channel.none", "This phone has heard no other on this channel", LanguageSlot.BODY),
+        en("ui.ap.says", "What the access point says about itself", LanguageSlot.BODY),
+        en("ui.ap.says.note", "The access point sets these. They are not checked.", LanguageSlot.BODY),
+        en("ui.wps.maker", "Maker", LanguageSlot.BODY),
+        en("ui.wps.model", "Model", LanguageSlot.BODY),
+        en("ui.wps.model.number", "Model number", LanguageSlot.BODY),
+        en("ui.wps.device", "Device name", LanguageSlot.BODY),
+        en("ui.wps.kind", "Device kind", LanguageSlot.BODY),
+        en("ui.easymesh", "EasyMesh", LanguageSlot.BODY),
+        en("ui.easymesh.backhaul", "Backhaul", LanguageSlot.BODY),
+        en("ui.easymesh.both", "Backhaul and fronthaul", LanguageSlot.BODY),
+        en("ui.ap.reports", "Devices it reports", LanguageSlot.BODY),
+        en("ui.ap.busy", "Channel busy", LanguageSlot.BODY),
+        en("ui.ap.busy.value", "{n}%", LanguageSlot.BODY),
+        en("ui.ap.radios", "Named in the beacon", LanguageSlot.BODY),
+        en("ui.ap.radios.note", "The beacon names these addresses. This phone has not checked them.", LanguageSlot.BODY),
+        en("ui.ap.radio.same", "Same name", LanguageSlot.BODY),
+        en("ui.ap.radio.hidden", "Name hidden", LanguageSlot.BODY),
+        en("ui.ap.radio.onradio", "Another network on this radio", LanguageSlot.BODY),
+        en("ui.ap.radio.samebox", "The beacon says this is in the same box", LanguageSlot.BODY),
+        en("ui.ap.radio.heard", "This phone has heard it", LanguageSlot.BODY),
+        en("ui.ap.country", "Country", LanguageSlot.BODY),
+        en("ui.ap.name", "AP name", LanguageSlot.BODY),
+        en("device.channel", "channel {n}", LanguageSlot.CONTROL),
         en("ui.reading.log", "Reading the log…", LanguageSlot.CONTROL),
         en("ui.rotating.log", "Rotating log", LanguageSlot.CONTROL),
         en("ui.re.matched.now", "· re-matched now", LanguageSlot.CONTROL),

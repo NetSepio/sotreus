@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Čeština",
   "languageTag": "cs",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Teď",
     "nav_settings": "Nastavení",
@@ -23,6 +23,7 @@
     "family_adj_audio": "Zvuk",
     "family_adj_other": "Jiné",
     "entity_wifi_ap": "Přístupový bod Wi-Fi",
+    "confidence_high": "Vysoká",
     "confidence_medium": "střední",
     "confidence_low": "Nízká",
     "label_mine": "Moje",
@@ -33,6 +34,8 @@
     "yesterday": "včera",
     "now": "Teď",
     "route_recenter": "Vycentrovat",
+    "route_view_close": "Blízký pohled",
+    "route_view_whole": "Celá trasa",
     "heat_weak": "Slabý",
     "heat_strong": "Silný",
     "export_format_atak": "Balíček ATAK",
@@ -49,6 +52,7 @@
     "ctx_kv_rid_emergency": "Nouze",
     "ctx_kv_rid_auth": "Autentizace",
     "ctx_kv_signal": "Signál",
+    "ctx_kv_address": "Adresa rádia",
     "ctx_kv_last_heard": "Naposledy slyšeno",
     "ctx_clear_confirm": "Smazat",
     "ctx_scene_live": "Živě",
@@ -157,6 +161,7 @@
     "perm_not_now": "Teď ne",
     "perm_granted": "uděleno",
     "perm_continue": "Pokračovat",
+    "about_strength_kicker": "Síla signálu",
     "place_rename": "Přejmenovat",
     "places_title": "Místa",
     "places_kicker": "Místa",
@@ -213,6 +218,7 @@
     "signatures_export": "Exportovat signatury",
     "field_low": "Nízká",
     "field_medium": "střední",
+    "field_high": "Vysoká",
     "field_cameras_title": "Známé kamery"
   }
 }

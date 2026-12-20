@@ -48,7 +48,8 @@ class BleAdParserTest {
 
     @Test
     fun sidewalkNeedsTheAmaServiceAndAmazonsCompany() {
-        val beacon = "0303FE03" + "05FF71010403"
+        assertNull(facts("0303FE0305FF71010403").sidewalk)
+        val beacon = "030303FE" + "05FF71010403"
         assertEquals("REGISTRATION", facts(beacon).sidewalk!!.beacon!!.name)
         assertNull(facts("05FF71010403").sidewalk)
     }

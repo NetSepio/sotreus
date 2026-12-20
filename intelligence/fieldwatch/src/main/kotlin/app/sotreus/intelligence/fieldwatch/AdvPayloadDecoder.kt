@@ -2,6 +2,7 @@
  * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 60c8ecc).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
  * Modified for Sotreus: package renamed.
+ * Updated from 62df564 with a separate selection of readings for Sotreus details.
  */
 package app.sotreus.intelligence.fieldwatch
 
@@ -20,10 +21,10 @@ object AdvPayloadDecoder {
         val weight: Int,
     )
 
-    fun decodeManufacturer(record: MfgRecord): List<Field> {
+    fun decodeManufacturer(record: MfgRecord, demo: Boolean = false): List<Field> {
         val bytes = hexToBytes(record.dataHex) ?: return emptyList()
         return when (record.companyId) {
-            0x004C -> decodeApple(bytes)
+            0x004C -> decodeApple(bytes, demo)
             0x0006 -> decodeMicrosoft(bytes)
             0x0157 -> decodeAltBeacon(bytes)
             0x00E0 -> listOf(Field("Google manufacturer data", "${bytes.size} bytes"))
@@ -31,16 +32,47 @@ object AdvPayloadDecoder {
         }
     }
 
-    fun decodeService(record: ServiceDataRecord): List<Field> {
-        val bytes = hexToBytes(record.dataHex) ?: return emptyList()
+    fun decodeService(record: ServiceDataRecord, demo: Boolean = false): List<Field> {
         val short = uuid16(record.uuid) ?: return emptyList()
+        if (short == 0xFFF5) return AdvertisedRead.carKey()
+        val bytes = hexToBytes(record.dataHex) ?: return emptyList()
         return when (short) {
+            0xFE95 -> AdvertisedRead.xiaomi(bytes)
             0xFE2C -> decodeFastPair(bytes)
             0xFEAA -> decodeEddystone(bytes)
             0xFD6F -> ExposureNotification.decodedFields(bytes)
+            0x180F -> AdvertisedRead.batteryService(bytes)
+            0x181A -> AdvertisedRead.envSensing(bytes)
+            0x1827 -> AdvertisedRead.meshProvisioning(bytes, demo)
+            0x1828 -> AdvertisedRead.meshProxy(bytes)
+            0x1852 -> AdvertisedRead.broadcastAudio(bytes)
+            0x1856 -> AdvertisedRead.publicBroadcast(bytes)
             else -> emptyList()
         }
     }
+
+    /** Only structured readings belong on the detail page. Skip raw IDs, URLs and opaque bytes. */
+    fun detailReadings(device: Sighting, masked: Boolean): List<Field> = buildList {
+        for (service in device.facts.serviceData) {
+            val fields = when (uuid16(service.uuid)) {
+                0xFE2C -> hexToBytes(service.dataHex)?.let(AdvertisedRead::fastPairBattery).orEmpty()
+                0xFEAA -> hexToBytes(service.dataHex)?.takeIf { it.firstOrNull() == 0x20.toByte() }
+                    ?.let(AdvertisedRead::eddystoneTlm).orEmpty()
+                0xFE95, 0xFFF5, 0x180F, 0x181A, 0x1827, 0x1828, 0x1856 -> decodeService(service, masked)
+                else -> emptyList()
+            }
+            addAll(fields)
+        }
+        for (record in device.facts.mfgRecords) {
+            if (record.companyId != 0x004C) continue
+            val data = hexToBytes(record.dataHex) ?: continue
+            for (tlv in appleTlvs(data)) when (tlv.type) {
+                0x03 -> if (tlv.data.size >= 22) addAll(AdvertisedRead.airPrint(tlv.data, masked))
+                0x09 -> addAll(AdvertisedRead.airPlay(tlv.data, masked))
+            }
+        }
+        addAll(AdvertisedRead.detailFields(device, masked))
+    }.filterNot { masked && it.label in setOf("Program", "Broadcast name", "Coordinates", "Local position") }
 
     fun roleHints(device: Sighting): List<RoleHint> {
         val out = ArrayList<RoleHint>(4)
@@ -105,6 +137,7 @@ object AdvPayloadDecoder {
                     0x0E -> out += RoleHint("hotspot", tx("explain.hotspot.offer"), tx("explain.hotspot.offer.why"), 6)
                     0x0F -> out += RoleHint("phone", tx("explain.nearby.action"), nearbyActionReason(tlv.data), 4)
                     0x10 -> out += RoleHint("phone", tx("explain.nearby.info"), nearbyInfoReason(tlv.data), 5)
+                    // The type bits stay on the chip. A phone bucket would drop this hint.
                     0x12 -> out += RoleHint("tag", tx("explain.findmy"), tx("explain.findmy.long"), 4)
                 }
             }
@@ -152,7 +185,7 @@ object AdvPayloadDecoder {
 
     private data class Tlv(val type: Int, val data: ByteArray)
 
-    private fun decodeApple(bytes: ByteArray): List<Field> {
+    private fun decodeApple(bytes: ByteArray, demo: Boolean): List<Field> {
         val tlvs = appleTlvs(bytes)
         if (tlvs.isEmpty()) return listOf(Field("Apple payload", "${bytes.size} bytes (unparsed)"))
         val out = ArrayList<Field>(8)
@@ -168,7 +201,8 @@ object AdvPayloadDecoder {
                 }
                 0x07 -> decodeAirPods(tlv.data)
                 0x08 -> decodeHeySiri(tlv.data)
-                0x09 -> listOf(Field("AirPlay Target", "This device is an AirPlay target, such as a speaker or Apple TV."))
+                0x03 -> AdvertisedRead.airPrint(tlv.data, demo)
+                0x09 -> AdvertisedRead.airPlay(tlv.data, demo)
                 0x0A -> listOf(Field("AirPlay Source", "This Apple device has the AirPlay menu open."))
                 0x0B -> listOf(Field("Magic Switch", "An Apple Watch with its screen on has lost its iPhone."))
                 0x0C -> decodeHandoff(tlv.data)
@@ -529,6 +563,7 @@ object AdvPayloadDecoder {
 
     private fun decodeFindMy(data: ByteArray): List<Field> {
         if (data.isEmpty()) return listOf(Field("Find My", "Offline Finding advertisement."))
+        val typeLine = FindMyType.detailLine(data)
         val status = data[0].toInt() and 0xFF
         val maintained = status and 0x04 != 0
         val battery = when ((status shr 6) and 0x3) {
@@ -562,7 +597,8 @@ object AdvPayloadDecoder {
                 }
             }
         }
-        return listOf(Field("Find My / Offline Finding", text))
+        val value = if (typeLine == null) text else "$typeLine\n$text"
+        return listOf(Field("Find My / Offline Finding", value))
     }
 
     private fun decodeFastPair(bytes: ByteArray): List<Field> {
@@ -586,6 +622,7 @@ object AdvPayloadDecoder {
             when (type) {
                 0x0 -> "wants to show a pairing card"
                 0x2 -> "hiding the pairing card (e.g. buds back in the case)"
+                0x3, 0x4 -> "battery level in the advertisement"
                 else -> "filter type $type"
             }
         } else "account-key bloom filter"
@@ -594,7 +631,7 @@ object AdvPayloadDecoder {
                 "Google Fast Pair",
                 "Already paired to an account (not in pairing mode). $ui. Version $version.",
             ),
-        )
+        ) + AdvertisedRead.fastPairBattery(bytes)
     }
 
     private fun decodeEddystone(bytes: ByteArray): List<Field> {
@@ -608,7 +645,7 @@ object AdvPayloadDecoder {
                 )
             }
             0x10 -> listOf(Field("Eddystone-URL", eddystoneUrl(bytes) ?: "${bytes.size} bytes"))
-            0x20 -> listOf(Field("Eddystone-TLM", "telemetry (battery / temperature / advert count)"))
+            0x20 -> AdvertisedRead.eddystoneTlm(bytes)
             0x30 -> listOf(Field("Eddystone-EID", "ephemeral ID (rotating)"))
             0x40, 0x41 -> {
                 val mode = if (bytes[0].toInt() and 0xFF == 0x41) {
@@ -757,7 +794,7 @@ object AdvPayloadDecoder {
         val h = hex.filter { it.isLetterOrDigit() }
         if (h.isEmpty() || h.length % 2 != 0) return null
         return ByteArray(h.length / 2) { i ->
-            h.substring(i * 2, i * 2 + 2).toInt(16).toByte()
+            h.substring(i * 2, i * 2 + 2).toIntOrNull(16)?.toByte() ?: return null
         }
     }
 }

@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Nederlands",
   "languageTag": "nl",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Nu",
     "nav_settings": "Instellingen",
@@ -23,6 +23,7 @@
     "family_adj_audio": "Geluid",
     "family_adj_other": "Overig",
     "entity_wifi_ap": "Wi-Fi-toegangspunt",
+    "confidence_high": "Hoog",
     "confidence_medium": "matig",
     "confidence_low": "Laag",
     "label_mine": "Eigen",
@@ -35,6 +36,8 @@
     "now": "Nu",
     "export_title": "Exporteren",
     "route_recenter": "Hercentreer",
+    "route_view_close": "Dichtbij",
+    "route_view_whole": "Hele route",
     "heat_weak": "Zwak",
     "heat_strong": "Sterk",
     "export_format_atak": "ATAK-pakket",
@@ -51,6 +54,7 @@
     "ctx_kv_rid_emergency": "Noodgeval",
     "ctx_kv_rid_auth": "Authenticatie",
     "ctx_kv_signal": "Signaal",
+    "ctx_kv_address": "Radioadres",
     "ctx_kv_last_heard": "Laatst gehoord",
     "ctx_clear_confirm": "Wissen",
     "ctx_scene_live": "Rechtstreeks",
@@ -81,6 +85,7 @@
     "meta_vendor": "Leverancier",
     "meta_service_data": "Dienstgegevens",
     "meta_connectable": "Verbindbaar",
+    "meta_standard": "Standaard",
     "meta_yes": "Ja",
     "meta_no": "Nee",
     "entity_notes": "Notities",
@@ -156,6 +161,7 @@
     "perm_not_now": "Niet nu",
     "perm_granted": "gegeven",
     "perm_continue": "Verder",
+    "about_strength_kicker": "Signaalsterkte",
     "place_rename": "Hernoem",
     "places_title": "Plaatsen",
     "places_kicker": "Plaatsen",
@@ -211,6 +217,7 @@
     "signatures_export": "Kenmerken exporteren",
     "field_low": "Laag",
     "field_medium": "matig",
+    "field_high": "Hoog",
     "field_cameras_title": "Bekende camera's"
   }
 }

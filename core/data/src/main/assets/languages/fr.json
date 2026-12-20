@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Français",
   "languageTag": "fr",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Actuel",
     "nav_settings": "Paramètres",
@@ -21,6 +21,7 @@
     "family_adj_vehicle": "Véhicule",
     "family_adj_other": "Autre",
     "entity_wifi_ap": "Point d'accès Wi-Fi",
+    "confidence_high": "Haute",
     "confidence_medium": "modéré",
     "confidence_low": "Faible",
     "label_mine": "Miennes",
@@ -32,6 +33,8 @@
     "now": "Actuel",
     "export_title": "Exporter",
     "route_recenter": "Recentrer",
+    "route_view_close": "Vue proche",
+    "route_view_whole": "Tout le trajet",
     "heat_weak": "Faible",
     "heat_strong": "Fort",
     "export_format_atak": "Paquet ATAK",
@@ -46,6 +49,7 @@
     "ctx_rid_plate_french": "ID direct français",
     "ctx_kv_rid_emergency": "Urgence",
     "ctx_kv_rid_auth": "Authentification",
+    "ctx_kv_address": "Adresse radio",
     "ctx_kv_last_heard": "Dernier reçu",
     "ctx_clear_confirm": "Supprimer",
     "ctx_scene_live": "Direct",
@@ -152,6 +156,7 @@
     "perm_not_now": "Pas maintenant",
     "perm_granted": "accordé",
     "perm_continue": "Continuer",
+    "about_strength_kicker": "Force du signal",
     "place_rename": "Renommer",
     "places_title": "Lieux",
     "places_kicker": "Lieux",
@@ -201,6 +206,7 @@
     "signatures_export": "Exporter les signatures",
     "field_low": "Faible",
     "field_medium": "modéré",
+    "field_high": "Haute",
     "field_cameras_title": "Caméras connues"
   }
 }

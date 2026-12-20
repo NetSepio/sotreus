@@ -234,10 +234,7 @@ class ObservationController @Inject constructor(
         }
         // V2: the Edge's live sightings go through the same pipeline as the phone's radios.
         scope.launch {
-            edge.observations.collect { obs ->
-                if (app.sotreus.core.data.edge.EdgeHub.isProbe(obs)) pipeline.markWifiClient(app.sotreus.intelligence.Fingerprint.key(app.sotreus.core.model.RadioKind.WIFI, obs.mac))
-                pipeline.ingest(obs, false)
-            }
+            edge.observations.collect { obs -> pipeline.ingest(obs, false) }
         }
         scope.launch {
             settingsRepository.settings.map { it.currentPlaceId }.distinctUntilChanged().collect { id ->

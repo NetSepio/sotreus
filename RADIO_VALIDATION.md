@@ -80,7 +80,7 @@ updating the prior e71b9b2 import selectively rather than replacing Sotreus' rad
 
 | Priority | Recommendation implemented | Sotreus integration |
 |---|---|---|
-| High | Catalog and recognition corrections | Catalog 141 (since 1.3.2), narrowed Flock tests, current Chipolo matching, Polar/GoPro disambiguation, richer payload decoders |
+| High | Catalog and recognition corrections | Catalog 170 (since 1.3.3), narrowed Flock tests, current Chipolo matching, Polar/GoPro disambiguation, richer payload decoders |
 | High | Scanner recovery and callback isolation | Radio/provider broadcasts, Location off/on quiet window, malformed record/callback guards, foreground session restoration |
 | Medium | Local crash recovery | Java/native exit notes where available, redaction, copy/Continue gate, no automatic upload |
 | Medium | Seven-day tracker stops | Separate opt-in, public finder address or explicit UAS ID, two samples, accurate nonmock fixes, eight stops/400 identifiers, deletion and retention |
@@ -193,6 +193,35 @@ build (no earlier data on the phone):
 Not checked: an upgrade over existing data (the Seeker was not connected), the solanaMobile build,
 the "Owner seen recently" and "Owner not seen" states (only the short form was in range), the
 appearance rule against a hearing aid, Separated finder tags in use, and the Edge.
+
+## Version 1.3.3 integration
+
+Compared [Fieldwatch 1.2.5 to 1.2.7](https://github.com/OffGridPete/Fieldwatch/compare/9e947a0...62df564).
+Android version code 12, minimum API 28, Room schema 15.
+
+| Area | Sotreus integration and checks |
+|---|---|
+| Catalog | 141 → 170, 460 → 559 signatures. Added 100 and removed ScentAir. Fixtures exclude Jawbone and Quuppa from Tile. Saved packs are checked for retired rows, publisher collisions and rule retention. |
+| Separated finder tags | Opt-in Low, Standard and High. Tests cover gaps, distinct stops, owner return, sensitivity changes and clearing on disable. The Journey movement thresholds and route preference are unchanged. |
+| Bluetooth | Added Find My type claims, sensor and battery readings, mesh setup, SwitchBot, Victron and tire data. Tests cover malformed advertisements, encrypted readings, Sidewalk byte order and masked details. |
+| Wi-Fi | Tested WPS, EasyMesh, BSS Load, country, AP names, multiple BSSIDs, neighbors, channel 14 and overlapping band numbers. Tests separate phone and Edge observations, exclude probe requests and cover changes in radio role. A simulated Edge proximity check preserves the client's role before the full record arrives. WPS raw bytes are discarded. |
+| Maps | Camera cache v4 adds edit and check dates, operator, mount and area. Tests cover camera selection and type, v2 and v3 reads, v4 round-trips, stale dates, unchanged lists (HTTP 304) and recovery from bad downloads. Refresh is manual. |
+| Languages | 27 partial community packs rebuilt with English fallback. |
+
+Sotreus keeps its own vendor tables and lookup consent, Edge and Mesh controls, and existing
+location and alert policies. This port leaves out inferred address linking, boot and external
+automation, packet captures, cellular monitoring, new background scan modes, spoken perimeter
+warnings and Fieldwatch-specific list, report and map interfaces.
+
+The automated run passed **1,193 Gradle test executions** and **14 Python tests**, Android lint,
+both debug APK builds and generic release R8 optimization. Both debug APKs contain version 1.3.3
+(code 12), the offline radio database and 28 language files including the English template.
+
+No Android device was connected. Hardware checks still needed include installing over 1.3.2,
+a controlled walk with known tags at each sensitivity, screen-off Journey scanning with route
+saving disabled, Android 11+ beacon details, and a manual camera list refresh. On a narrow map
+with large text, verify that “mapped, not sensed” stays visible and tapping the label shows the
+selected camera’s details.
 
 ## Field test matrix before release
 

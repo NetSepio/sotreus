@@ -2,6 +2,7 @@
  * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 60c8ecc).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
  * Modified for Sotreus: package renamed; the BleAdParser step is in :sensing:android.
+ * Updated with changes from upstream commit 62df564.
  */
 package app.sotreus.intelligence.fieldwatch
 
@@ -68,12 +69,14 @@ class AdvPayloadDecoderTest {
     fun appleFindMyLongFormShowsTheKeyAndHidesBatteryUntilTheOwnerBit() {
         val separated = "12" + "19" + "00" + "11".repeat(24)
         val away = findMy(separated)
+        assertTrue(away.startsWith("Find My type: Apple device locating itself (status byte 0x00)\n"))
         assertTrue(away.contains("Broadcasting a public key"))
         assertTrue(away.contains("Owner not seen in the current key window"))
         assertTrue(away.contains("24-byte key fragment"))
         assertFalse(away.contains("Battery"))
 
         val near = findMy("12" + "19" + "44" + "11".repeat(24))
+        assertTrue(near.startsWith("Find My type: Apple device locating itself (status byte 0x44)\n"))
         assertTrue(near.contains("Owner seen recently"))
         assertTrue(near.contains("Battery medium"))
     }
@@ -81,11 +84,36 @@ class AdvPayloadDecoderTest {
     @Test
     fun appleFindMyShortFormDoesNotClaimAPublicKey() {
         val text = findMy("12" + "02" + "0000")
+        assertTrue(text.startsWith("Find My type: Apple device locating itself (status byte 0x00)\n"))
         assertTrue(text.contains("Short advertisement"))
         assertTrue(text.contains("Often a tag near its owner"))
         assertTrue(text.contains("This is not certain"))
         assertFalse(text.contains("public key"))
         assertFalse(text.contains("Battery"))
+    }
+
+    @Test
+    fun findMyDetailNamesEachFrameAndTheHintStaysATag() {
+        val airtag = findMy("12" + "19" + "10" + "11".repeat(24))
+        assertTrue(airtag.startsWith("Find My type: AirTag (status byte 0x10)\n"))
+        val unread = findMy("12" + "03" + "100000")
+        assertTrue(unread.startsWith("Find My type: not read\n"))
+        assertFalse(unread.contains("status byte"))
+        val mixed = "12" + "19" + "10" + "11".repeat(24) + "12" + "19" + "00" + "22".repeat(24)
+        val fields = AdvPayloadDecoder.decodeManufacturer(MfgRecord(0x004C, mixed))
+            .filter { it.label == "Find My / Offline Finding" }
+        assertEquals(2, fields.size)
+        assertTrue(fields[0].value.startsWith("Find My type: AirTag (status byte 0x10)\n"))
+        assertTrue(fields[1].value.startsWith("Find My type: Apple device locating itself (status byte 0x00)\n"))
+        val label = LanguageText.text("explain.findmy")
+        val reason = LanguageText.text("explain.findmy.long")
+        for (status in listOf("00", "30")) {
+            val hints = AdvPayloadDecoder.roleHints(bleSighting("12" + "19" + status + "11".repeat(24)))
+            val hint = hints.single { it.bucket == "tag" }
+            assertEquals(label, hint.label)
+            assertEquals(reason, hint.reason)
+            assertEquals(4, hint.weight)
+        }
     }
 
     private fun findMy(mfg: String): String =
@@ -509,7 +537,7 @@ class AdvPayloadDecoderTest {
 
     @Test
     fun sidewalkRegistrationNamesTheBeaconAndHidesTheTail() {
-        val facts = Sidewalk.read(listOf(MfgRecord(0x0171, "0433DEAD")), listOf("03FE"))!!
+        val facts = Sidewalk.read(listOf(MfgRecord(0x0171, "0433DEAD")), listOf("FE03"))!!
         assertEquals(0x04, facts.applicationId)
         assertEquals(SidewalkMode.REGISTRATION, facts.mode)
         assertEquals(SidewalkBattery.NORMAL, facts.battery)
@@ -589,11 +617,11 @@ class AdvPayloadDecoderTest {
         val heardHex = "2121"
         val stored = RadioFacts(
             mfgRecords = listOf(MfgRecord(0x0171, storedHex)),
-            sidewalk = Sidewalk.read(listOf(MfgRecord(0x0171, storedHex)), listOf("03FE")),
+            sidewalk = Sidewalk.read(listOf(MfgRecord(0x0171, storedHex)), listOf("FE03")),
         )
         val heard = RadioFacts(
             mfgRecords = listOf(MfgRecord(0x0171, heardHex)),
-            sidewalk = Sidewalk.read(listOf(MfgRecord(0x0171, heardHex)), listOf("03FE")),
+            sidewalk = Sidewalk.read(listOf(MfgRecord(0x0171, heardHex)), listOf("FE03")),
         )
         val merged = stored.merge(heard)
         assertEquals(listOf(storedHex, heardHex), merged.mfgRecords.map { it.dataHex })
@@ -603,7 +631,7 @@ class AdvPayloadDecoderTest {
         assertFalse(text.contains("Registration / provisioning"))
         val fragment = RadioFacts(
             mfgRecords = listOf(MfgRecord(0x0171, "04")),
-            sidewalk = Sidewalk.read(listOf(MfgRecord(0x0171, "04")), listOf("03FE")),
+            sidewalk = Sidewalk.read(listOf(MfgRecord(0x0171, "04")), listOf("FE03")),
         )
         assertEquals(SidewalkBeacon.PRESENCE, merged.merge(fragment).sidewalk!!.beacon)
         assertEquals(SidewalkBeacon.PRESENCE, merged.merge(RadioFacts()).sidewalk!!.beacon)
@@ -833,7 +861,7 @@ class AdvPayloadDecoderTest {
 
     private fun sidewalkSighting(payload: String): Sighting {
         val rec = MfgRecord(0x0171, payload)
-        val uuids = listOf("03FE")
+        val uuids = listOf("FE03")
         return bleSighting("").copy(
             manufacturerId = 0x0171,
             manufacturerDataHex = payload,

@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.sotreus.core.model.AircraftMode
 import app.sotreus.core.model.AirQualityMode
+import app.sotreus.core.model.FinderSensitivity
 import app.sotreus.core.model.GeotagMode
 import app.sotreus.core.model.MapBackground
 import app.sotreus.core.model.SatelliteGroup
@@ -36,6 +37,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
     private object Keys {
         val onboardingDone = booleanPreferencesKey("onboarding_done")
         val trackerStopHistory = booleanPreferencesKey("tracker_stop_history")
+        val finderSensitivity = stringPreferencesKey("finder_sensitivity")
         val separatedTags = booleanPreferencesKey("separated_tags")
         val remoteIdGroups = booleanPreferencesKey("remote_id_groups")
         val lowBatteryPct = intPreferencesKey("low_battery_pct")
@@ -112,6 +114,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         SotreusSettings(
             onboardingDone = p[Keys.onboardingDone] ?: d.onboardingDone,
             trackerStopHistory = p[Keys.trackerStopHistory] ?: d.trackerStopHistory,
+            finderSensitivity = p[Keys.finderSensitivity].enumOr(d.finderSensitivity),
             separatedTags = p[Keys.separatedTags] ?: d.separatedTags,
             remoteIdGroups = p[Keys.remoteIdGroups] ?: d.remoteIdGroups,
             lowBatteryPct = p[Keys.lowBatteryPct]?.takeIf { it in app.sotreus.intelligence.LowBattery.CHOICES } ?: d.lowBatteryPct,
@@ -168,6 +171,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
 
     suspend fun current(): SotreusSettings = settings.first()
     suspend fun setTrackerStopHistory(on: Boolean) { store.edit { it[Keys.trackerStopHistory] = on } }
+    suspend fun setFinderSensitivity(level: FinderSensitivity) { store.edit { it[Keys.finderSensitivity] = level.name } }
     suspend fun setSeparatedTags(on: Boolean) { store.edit { it[Keys.separatedTags] = on } }
     suspend fun setRemoteIdGroups(on: Boolean) { store.edit { it[Keys.remoteIdGroups] = on } }
     suspend fun setLowBatteryPct(pct: Int) { if (pct in app.sotreus.intelligence.LowBattery.CHOICES) store.edit { it[Keys.lowBatteryPct] = pct } }

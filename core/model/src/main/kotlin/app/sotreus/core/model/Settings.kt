@@ -6,6 +6,8 @@ enum class GeotagMode { ASK_EACH_TIME, ALWAYS, NEVER }
 
 enum class StampingMode { OFF, MANUAL_ONLY, ASK_END_JOURNEY, ASK_END_SIT }
 
+enum class FinderSensitivity { LOW, STANDARD, HIGH }
+
 enum class NowView { BANDS, LIST }
 
 /** How much of the phone's location an aircraft query reveals (architecture handoff §14.1). */
@@ -105,6 +107,7 @@ data class SotreusSettings(
     val trackerStopHistory: Boolean = false,
     /** Attention item when a finder tag that says it is away from its owner stays with this phone. Keeps no coordinates. */
     val separatedTags: Boolean = false,
+    val finderSensitivity: FinderSensitivity = FinderSensitivity.STANDARD,
     val gnssMonitoring: Boolean = false,
     val gnssSpoofChecks: Boolean = false,
     val gnssSensitivity: String = "MEDIUM",

@@ -114,12 +114,12 @@ class RouteMapViewModel @Inject constructor(
     val cameras = combine(
         state.map { it.points }.distinctUntilChanged(),
         settings.settings.map { it.cameraPlates to it.cameraOthers }.distinctUntilChanged(),
-        known.state.map { lists -> lists.mapValues { it.value.count } }.distinctUntilChanged(),
-    ) { points, layers, counts -> Triple(points, layers, counts) }
-        .mapLatest { (points, layers, counts) ->
+        known.state.map { lists -> lists.mapValues { it.value.savedAtMs } }.distinctUntilChanged(),
+    ) { points, layers, downloads -> Triple(points, layers, downloads) }
+        .mapLatest { (points, layers, downloads) ->
             val (plates, others) = layers
             if (!plates && !others) return@mapLatest RouteCameras()
-            val missing = (plates && counts[CameraList.PLATES] == null) || (others && counts[CameraList.OTHERS] == null)
+            val missing = (plates && downloads[CameraList.PLATES] == null) || (others && downloads[CameraList.OTHERS] == null)
             if (points.isEmpty()) return@mapLatest RouteCameras(on = true, missing = missing)
             val south = points.minOf { it.first } - MARGIN_DEG
             val north = points.maxOf { it.first } + MARGIN_DEG
@@ -161,14 +161,19 @@ internal fun RouteMapContent(state: RouteMapState, known: RouteCameras, here: Ro
     val s = SotreusTheme.spacing
     // Same wording as the session timeline, so a mark reads like its timeline row.
     val marks = state.marks.map { RouteMark(it.lat, it.lon, timelineItem(it.item).text, it.item.kind == SessionEventKind.ATTENTION) }
-    val cameras = known.cameras.map { RouteCamera(it.lat, it.lon, cameraLabel(it)) }
+    var cameraKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val cameras = known.cameras.map { RouteCamera(it.mapKey, it.lat, it.lon, cameraLabel(it)) }
+    val selected = known.selectedCamera(cameraKey)
     Column(Modifier.fillMaxSize()) {
         BackTopBar(onBack = onBack, modifier = Modifier.padding(horizontal = s.screenH)) {
             Text(stringResource(R.string.route_title), style = SotreusTheme.typography.body, color = SotreusTheme.colors.text)
             HGap(s.m)
             CompactButton(stringResource(R.string.route_details), { details = true })
         }
-        RouteMap(state.points, state.background, Modifier.fillMaxWidth().weight(1f), marks, cameras, state.approximate, here, state.live)
+        RouteMap(
+            state.points, state.background, Modifier.fillMaxWidth().weight(1f), marks, cameras, state.approximate, here, state.live,
+            selectedCamera = cameraKey, onCameraSelected = { cameraKey = it }, onCameraDetails = { details = true },
+        )
         Column(Modifier.fillMaxWidth().padding(horizontal = s.screenH, vertical = s.m), verticalArrangement = Arrangement.spacedBy(s.xs)) {
             MonoLabel(routeStatus(state), small = true)
             if (state.points.isEmpty()) MonoLabel(stringResource(R.string.route_waiting_fix), small = true)
@@ -186,6 +191,7 @@ internal fun RouteMapContent(state: RouteMapState, known: RouteCameras, here: Ro
                     .padding(bottom = s.screenBottom).navigationBarsPadding(),
                 verticalArrangement = Arrangement.spacedBy(s.section),
             ) {
+                selected?.let { CameraDetails(it) }
                 MonoLabel(stringResource(R.string.route_title))
                 Text(stringResource(R.string.route_lead), style = SotreusTheme.typography.bodyS, color = SotreusTheme.colors.textMuted)
                 KeyValueTable(listOf(
@@ -229,23 +235,45 @@ private fun KnownCamerasSection(known: RouteCameras) {
     MonoLabel(stringResource(R.string.route_cameras_credit), small = true)
 }
 
+// Keep map selection stable across sorting, layer changes and live path updates.
+// MapLibre passes a string so a 64-bit OSM key never goes through a floating-point number.
+internal val FlockCamera.mapKey: String get() = "$kind:$key"
+
+internal fun RouteCameras.selectedCamera(key: String?): FlockCamera? =
+    if (key == null || !on) null else cameras.firstOrNull { it.mapKey == key }
+
+internal val FlockCamera.typeLabel: Int
+    get() = when (kind) {
+        SensorKind.PLATE -> if (flock) R.string.camera_flock else R.string.camera_plate
+        SensorKind.SPEED -> R.string.camera_speed
+        SensorKind.RED -> R.string.camera_red
+        SensorKind.GUNSHOT -> R.string.camera_gunshot
+        SensorKind.CAMERA -> R.string.camera_other
+    }
+
 @Composable
-private fun cameraLabel(cam: FlockCamera): String {
-    val kind = stringResource(
-        when (cam.kind) {
-            SensorKind.PLATE -> if (cam.flock) R.string.camera_flock else R.string.camera_plate
-            SensorKind.SPEED -> R.string.camera_speed
-            SensorKind.RED -> R.string.camera_red
-            SensorKind.GUNSHOT -> R.string.camera_gunshot
-            SensorKind.CAMERA -> R.string.camera_other
-        },
-    )
+private fun cameraLabel(cam: FlockCamera) = stringResource(R.string.camera_label, stringResource(cam.typeLabel))
+
+@Composable
+private fun CameraDetails(cam: FlockCamera) {
     val parts = listOfNotNull(
-        kind,
-        cam.brand.takeIf { it.isNotBlank() && !(cam.flock && it.contains("flock", ignoreCase = true)) },
+        cam.brand.takeIf { it.isNotBlank() && !(cam.flock && it.contains("flock", ignoreCase = true)) }
+            ?.let { stringResource(R.string.camera_brand, it) },
+        cam.operatorName.takeIf { it.isNotBlank() && !it.equals(cam.brand, ignoreCase = true) }
+            ?.let { stringResource(R.string.camera_operator, it) },
+        cam.mount.takeIf { it.isNotBlank() }?.let { stringResource(R.string.camera_mount, it.replace('_', ' ')) },
+        cam.zone.takeIf { it.isNotBlank() }?.let { stringResource(R.string.camera_zone, it.replace('_', ' ')) },
+        cam.checkedDay.takeIf { it > 0 }?.let { stringResource(R.string.camera_checked, java.time.LocalDate.ofEpochDay(it.toLong()).toString()) },
+        cam.editedSec.takeIf { it in 1L..253402300799L }?.let {
+            stringResource(R.string.camera_edited, java.time.LocalDate.ofEpochDay(it / 86_400).toString())
+        },
+        stringResource(R.string.camera_stale).takeIf { cam.detailsStale(java.time.LocalDate.now(java.time.ZoneOffset.UTC)) },
         cam.facings.takeIf { it.isNotEmpty() }?.let { f -> stringResource(R.string.camera_faces, f.map(::compassPoint).distinct().joinToString(", ")) },
     )
-    return stringResource(R.string.camera_label, parts.joinToString(" · "))
+    Column(verticalArrangement = Arrangement.spacedBy(SotreusTheme.spacing.xs)) {
+        Text(cameraLabel(cam), style = SotreusTheme.typography.body, color = SotreusTheme.colors.reservedV11Network)
+        parts.forEach { Text(it, style = SotreusTheme.typography.bodyS, color = SotreusTheme.colors.text) }
+    }
 }
 
 private fun rowName(row: CameraRow) = when (row) {

@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Dansk",
   "languageTag": "da",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Nu",
     "nav_settings": "Indstillinger",
@@ -23,6 +23,7 @@
     "family_adj_audio": "Lyd",
     "family_adj_other": "Andet",
     "entity_wifi_ap": "Wi-Fi-adgangspunkt",
+    "confidence_high": "Høj",
     "confidence_medium": "moderat",
     "confidence_low": "Lav",
     "label_mine": "Egen",
@@ -35,6 +36,8 @@
     "now": "Nu",
     "export_title": "Eksport",
     "route_recenter": "Centrér igen",
+    "route_view_close": "Nær visning",
+    "route_view_whole": "Hele ruten",
     "heat_weak": "Svag",
     "heat_strong": "Stærk",
     "export_format_atak": "ATAK-pakke",
@@ -50,6 +53,7 @@
     "ctx_rid_plate_french": "Fransk direkte RID",
     "ctx_kv_rid_emergency": "Nødsituation",
     "ctx_kv_rid_auth": "Autentifikation",
+    "ctx_kv_address": "Radioadresse",
     "ctx_kv_last_heard": "Sidst hørt",
     "ctx_clear_confirm": "Slet",
     "ctx_scene_live": "Direkte",
@@ -157,6 +161,7 @@
     "perm_not_now": "Ikke nu",
     "perm_granted": "givet",
     "perm_continue": "Fortsæt",
+    "about_strength_kicker": "Signalstyrke",
     "place_rename": "Omdøb",
     "places_title": "Steder",
     "places_kicker": "Steder",
@@ -212,6 +217,7 @@
     "signatures_export": "Eksportér signaturer",
     "field_low": "Lav",
     "field_medium": "moderat",
+    "field_high": "Høj",
     "field_cameras_title": "Kendte kameraer"
   }
 }

@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Lietuvių",
   "languageTag": "lt",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Dabar",
     "nav_settings": "Nustatymai",
@@ -23,6 +23,7 @@
     "family_adj_audio": "Garsas",
     "family_adj_other": "Kiti",
     "entity_wifi_ap": "Wi-Fi prieigos taškas",
+    "confidence_high": "Aukšta",
     "confidence_medium": "vidutinis",
     "confidence_low": "Žema",
     "label_mine": "Mano",
@@ -37,6 +38,8 @@
     "duration_min": "%1$d min.",
     "export_title": "Eksportas",
     "route_recenter": "Centruoti",
+    "route_view_close": "Artimas vaizdas",
+    "route_view_whole": "Visas kelias",
     "heat_weak": "Silpnas",
     "heat_strong": "Stiprus",
     "export_format_atak": "ATAK paketas",
@@ -53,6 +56,7 @@
     "ctx_kv_rid_emergency": "Avarija",
     "ctx_kv_rid_auth": "Tapatumas",
     "ctx_kv_signal": "Signalas",
+    "ctx_kv_address": "Radijo adresas",
     "ctx_kv_last_heard": "Girdėta paskutinį",
     "ctx_clear_confirm": "Trinti",
     "ctx_scene_live": "Gyvai",
@@ -84,6 +88,7 @@
     "meta_vendor": "Gamintojas",
     "meta_service_data": "Paslaugos duomenys",
     "meta_connectable": "Prijungiama",
+    "meta_standard": "Standartas",
     "meta_yes": "Taip",
     "meta_no": "Ne",
     "entity_notes": "Pastabos",
@@ -163,6 +168,7 @@
     "perm_not_now": "Ne dabar",
     "perm_granted": "suteikta",
     "perm_continue": "Tęsti",
+    "about_strength_kicker": "Signalo stiprumas",
     "place_rename": "Pervadinti",
     "places_title": "Vietos",
     "places_kicker": "Vietos",
@@ -219,6 +225,7 @@
     "signatures_export": "Eksportuoti parašus",
     "field_low": "Žema",
     "field_medium": "vidutinis",
+    "field_high": "Aukšta",
     "field_cameras_title": "Žinomos kameros"
   }
 }

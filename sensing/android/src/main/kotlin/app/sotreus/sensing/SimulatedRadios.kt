@@ -136,7 +136,8 @@ class SimulatedRadios @Inject constructor(private val location: LocationSource) 
     }
 
     private fun channelOf(freq: Int): Int = when {
-        freq in 2412..2484 -> (freq - 2407) / 5
+        freq == 2484 -> 14
+        freq in 2412..2472 -> (freq - 2407) / 5
         freq >= 5000 -> (freq - 5000) / 5
         else -> 0
     }

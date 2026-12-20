@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Svenska",
   "languageTag": "sv",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Nu",
     "nav_settings": "Inställningar",
@@ -23,6 +23,7 @@
     "family_adj_audio": "Ljud",
     "family_adj_other": "Övrigt",
     "entity_wifi_ap": "Wi-Fi-accesspunkt",
+    "confidence_high": "Hög",
     "confidence_medium": "måttlig",
     "confidence_low": "Låg",
     "label_mine": "Egen",
@@ -34,6 +35,8 @@
     "yesterday": "igår",
     "now": "Nu",
     "route_recenter": "Centrera om",
+    "route_view_close": "Närbild",
+    "route_view_whole": "Hela vägen",
     "heat_weak": "Svag",
     "heat_strong": "Stark",
     "export_format_atak": "ATAK-paket",
@@ -49,6 +52,7 @@
     "ctx_rid_plate_french": "Franskt direkt RID",
     "ctx_kv_rid_emergency": "Nödläge",
     "ctx_kv_rid_auth": "Autentisering",
+    "ctx_kv_address": "Radioadress",
     "ctx_kv_last_heard": "Senast hörd",
     "ctx_clear_confirm": "Ta bort",
     "ctx_scene_live": "Direkt",
@@ -155,6 +159,7 @@
     "perm_not_now": "Inte nu",
     "perm_granted": "beviljad",
     "perm_continue": "Fortsätt",
+    "about_strength_kicker": "Signalstyrka",
     "place_rename": "Byt namn",
     "places_title": "Platser",
     "places_kicker": "Platser",
@@ -210,6 +215,7 @@
     "signatures_export": "Exportera signaturer",
     "field_low": "Låg",
     "field_medium": "måttlig",
+    "field_high": "Hög",
     "field_cameras_title": "Kända kameror"
   }
 }

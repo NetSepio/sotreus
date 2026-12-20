@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Italiano",
   "languageTag": "it",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Ora",
     "nav_settings": "Impostazioni",
@@ -21,6 +21,7 @@
     "family_adj_vehicle": "Veicolo",
     "family_adj_other": "Altri",
     "entity_wifi_ap": "Punto di accesso Wi-Fi",
+    "confidence_high": "Alta",
     "confidence_medium": "moderato",
     "confidence_low": "Bassa",
     "label_mine": "Miei",
@@ -32,6 +33,8 @@
     "now": "Ora",
     "export_title": "Esporta",
     "route_recenter": "Ricentra",
+    "route_view_close": "Vista ravvicinata",
+    "route_view_whole": "Intero percorso",
     "heat_weak": "Debole",
     "heat_strong": "Forte",
     "export_format_atak": "Pacchetto ATAK",
@@ -48,6 +51,7 @@
     "ctx_kv_rid_emergency": "Emergenza",
     "ctx_kv_rid_auth": "Autenticazione",
     "ctx_kv_signal": "Segnale",
+    "ctx_kv_address": "Indirizzo radio",
     "ctx_kv_last_heard": "Ultimo ascolto",
     "ctx_clear_confirm": "Elimina",
     "ctx_scene_live": "Dal vivo",
@@ -154,6 +158,7 @@
     "perm_not_now": "Non ora",
     "perm_granted": "concesso",
     "perm_continue": "Continua",
+    "about_strength_kicker": "Intensità segnale",
     "place_rename": "Rinomina",
     "places_title": "Luoghi",
     "places_kicker": "Luoghi",
@@ -207,6 +212,7 @@
     "signatures_export": "Esporta firme",
     "field_low": "Bassa",
     "field_medium": "moderato",
+    "field_high": "Alta",
     "field_cameras_title": "Telecamere note"
   }
 }

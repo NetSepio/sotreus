@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Eesti",
   "languageTag": "et",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Praegu",
     "nav_settings": "Sätted",
@@ -23,6 +23,7 @@
     "family_adj_audio": "Heli",
     "family_adj_other": "Muu",
     "entity_wifi_ap": "Wi-Fi pääsupunkt",
+    "confidence_high": "Kõrge",
     "confidence_medium": "mõõdukas",
     "confidence_low": "Madal",
     "label_mine": "Minu",
@@ -34,6 +35,8 @@
     "now": "Praegu",
     "export_title": "Eksport",
     "route_recenter": "Tsentreeri",
+    "route_view_close": "Lähedalt",
+    "route_view_whole": "Kogu teekond",
     "heat_weak": "Nõrk",
     "heat_strong": "Tugev",
     "export_format_atak": "ATAK-pakett",
@@ -50,6 +53,7 @@
     "ctx_kv_rid_emergency": "Hädaolukord",
     "ctx_kv_rid_auth": "Autentimine",
     "ctx_kv_signal": "Signaal",
+    "ctx_kv_address": "Raadioaadress",
     "ctx_kv_last_heard": "Viimati kuuldud",
     "ctx_clear_confirm": "Kustuta",
     "ctx_scene_live": "Otse",
@@ -159,6 +163,7 @@
     "perm_not_now": "Mitte praegu",
     "perm_granted": "antud",
     "perm_continue": "Jätka",
+    "about_strength_kicker": "Signaali tugevus",
     "place_rename": "Nimeta ümber",
     "places_title": "Kohad",
     "places_kicker": "Kohad",
@@ -215,6 +220,7 @@
     "signatures_export": "Ekspordi allkirjad",
     "field_low": "Madal",
     "field_medium": "mõõdukas",
+    "field_high": "Kõrge",
     "field_cameras_title": "Tuntud kaamerad"
   }
 }

@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Slovenčina",
   "languageTag": "sk",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Teraz",
     "nav_settings": "Nastavenia",
@@ -23,6 +23,7 @@
     "family_adj_audio": "Zvuk",
     "family_adj_other": "Iné",
     "entity_wifi_ap": "Prístupový bod Wi-Fi",
+    "confidence_high": "Vysoká",
     "confidence_medium": "stredný",
     "confidence_low": "Nízka",
     "label_mine": "Moje",
@@ -33,6 +34,8 @@
     "yesterday": "včera",
     "now": "Teraz",
     "route_recenter": "Vycentrovať",
+    "route_view_close": "Blízky pohľad",
+    "route_view_whole": "Celá trasa",
     "heat_weak": "Slabý",
     "heat_strong": "Silný",
     "export_format_atak": "Balík ATAK",
@@ -49,6 +52,7 @@
     "ctx_kv_rid_emergency": "Núdzový stav",
     "ctx_kv_rid_auth": "Autentifikácia",
     "ctx_kv_signal": "Signál",
+    "ctx_kv_address": "Adresa rádia",
     "ctx_kv_last_heard": "Naposledy počuté",
     "ctx_clear_confirm": "Zmazať",
     "ctx_scene_live": "Naživo",
@@ -80,6 +84,7 @@
     "meta_vendor": "Výrobca",
     "meta_service_data": "Dáta služby",
     "meta_connectable": "Dá sa pripojiť",
+    "meta_standard": "Štandard",
     "meta_yes": "Áno",
     "meta_no": "Nie",
     "entity_notes": "Poznámky",
@@ -157,6 +162,7 @@
     "perm_not_now": "Teraz nie",
     "perm_granted": "udelené",
     "perm_continue": "Pokračovať",
+    "about_strength_kicker": "Sila signálu",
     "place_rename": "Premenovať",
     "places_title": "Miesta",
     "places_kicker": "Miesta",
@@ -212,6 +218,7 @@
     "signatures_export": "Exportovať signatúry",
     "field_low": "Nízka",
     "field_medium": "stredný",
+    "field_high": "Vysoká",
     "field_cameras_title": "Známe kamery"
   }
 }

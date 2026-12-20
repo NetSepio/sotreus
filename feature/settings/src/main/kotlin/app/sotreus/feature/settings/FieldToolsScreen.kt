@@ -19,6 +19,7 @@ import app.sotreus.core.data.field.OfflineMapRepository
 import app.sotreus.core.data.field.OfflineMapState
 import app.sotreus.core.data.field.OfflineMaps
 import app.sotreus.core.data.pipeline.PhoneLocation
+import app.sotreus.core.model.FinderSensitivity
 import app.sotreus.core.model.MapBackground
 import app.sotreus.core.data.field.GnssHealthRepository
 import app.sotreus.core.data.settings.SettingsRepository
@@ -48,6 +49,7 @@ class FieldToolsViewModel @Inject constructor(
     fun cancelArea() = offline.cancel()
     fun deleteArea() = offline.delete()
     val settings = preferences.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), app.sotreus.core.model.SotreusSettings())
+    fun finderSensitivity(level: FinderSensitivity) = viewModelScope.launch { preferences.setFinderSensitivity(level) }
     fun separated(on: Boolean) = viewModelScope.launch { preferences.setSeparatedTags(on) }
     fun stops(on: Boolean) = viewModelScope.launch { preferences.setTrackerStopHistory(on) }
     fun monitor(on: Boolean) = viewModelScope.launch { preferences.setGnssMonitoring(on) }
@@ -77,6 +79,18 @@ internal fun FieldToolsScreen(onBack: () -> Unit, onMap: () -> Unit, vm: FieldTo
         BackTopBar(onBack = onBack)
         ScreenTitle(stringResource(R.string.field_tools_title), lead = stringResource(R.string.field_tools_lead))
         SwitchRow(stringResource(R.string.field_separated), settings.separatedTags, vm::separated, subtitle = stringResource(R.string.field_separated_sub))
+        if (settings.separatedTags) {
+            MonoLabel(stringResource(R.string.field_finder_sensitivity))
+            RadioGroupRows(
+                listOf(
+                    RadioOption(FinderSensitivity.LOW, stringResource(R.string.field_finder_low)),
+                    RadioOption(FinderSensitivity.STANDARD, stringResource(R.string.field_finder_standard)),
+                    RadioOption(FinderSensitivity.HIGH, stringResource(R.string.field_finder_high)),
+                ),
+                settings.finderSensitivity,
+                vm::finderSensitivity,
+            )
+        }
         SwitchRow(stringResource(R.string.field_stops), settings.trackerStopHistory, vm::stops, subtitle = stringResource(R.string.field_stops_sub))
         GhostButton(stringResource(R.string.field_clear_stops), { clearing = true })
         SwitchRow(stringResource(R.string.field_live_path), settings.livePath, vm::path, subtitle = stringResource(R.string.field_live_path_sub))
@@ -203,13 +217,16 @@ private fun CameraListRows(
         percent != null -> stringResource(R.string.field_cameras_downloading, percent)
         failure != null && state.count != null -> stringResource(R.string.field_cameras_failed_kept, stringResource(failureText(failure)))
         failure != null -> stringResource(failureText(failure))
-        state.count != null -> stringResource(R.string.field_cameras_saved, "%,d".format(state.count), state.savedAtMs?.let { dayLabel(it) }.orEmpty())
+        state.count != null -> stringResource(R.string.field_cameras_saved, "%,d".format(state.count), state.checkedAtMs?.let { dayLabel(it) }.orEmpty())
         else -> stringResource(R.string.field_cameras_missing, stringResource(if (list == CameraList.PLATES) R.string.field_cameras_size_plates else R.string.field_cameras_size_others))
     }
     SwitchRow(
         stringResource(if (list == CameraList.PLATES) R.string.field_cameras_plates else R.string.field_cameras_others),
         on, onToggle, subtitle = status,
     )
+    state.staleDays(System.currentTimeMillis())?.let { age ->
+        Text(stringResource(R.string.field_cameras_age, age), style = SotreusTheme.typography.bodyS, color = SotreusTheme.colors.textMuted)
+    }
     when {
         state.percent != null -> GhostButton(stringResource(app.sotreus.core.ui.R.string.core_ui_cancel), onCancel)
         state.count == null -> GhostButton(stringResource(R.string.field_cameras_download), onDownload)

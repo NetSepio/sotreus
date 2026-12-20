@@ -2,6 +2,44 @@
 
 All notable changes to Sotreus Android. Versions follow `versionName` in `app/build.gradle.kts`.
 
+## 1.3.3 — 2026-12-20
+
+### Added
+
+- Updated to [Fieldwatch 1.2.7](https://github.com/OffGridPete/Fieldwatch/tree/62df5647b87fd03ae8915d109ed28239115e9d3b).
+  Catalog 170 has 559 signatures, including 100 additions such as Pocket, SRAM, Trek CarBack,
+  Jabra and WiZ. Bee Pioneer can also match its short Bluetooth service.
+- Find My details show the type a radio advertises alongside its owner status. A device can
+  imitate these fields. They cannot identify an owner or establish intent.
+- Field Tools offers Low, Standard and High sensitivity for separated finder tags. The feature
+  stays off by default. Standard keeps the existing 30 minutes and three places at least 100 m apart.
+- Device details can show advertised battery and environmental readings, SwitchBot status, tire
+  pressure, Victron models and Bluetooth mesh setup. Encrypted Xiaomi readings stay hidden.
+- Wi-Fi details show available WPS maker and model, EasyMesh role, country, AP name, channel
+  utilization, client count and other radios named in the beacon on Android 11 and later.
+  Counts include only access points heard by the same receiver, identified as the phone or Edge.
+  Devices searching for networks are excluded.
+- Camera labels wrap to keep the camera type and “mapped, not sensed” visible. Tap a label to
+  see the operator, mounting, area and map dates when available. Freshness notes flag lists last
+  checked over 30 days ago and records last edited or checked over two years ago.
+
+### Fixed
+
+- Starting a proximity check on an Edge Wi-Fi client keeps its client label even before the
+  full device record arrives.
+- Reduced false Tile, JLab and eufy camera matches, removed the ScentAir rule, corrected
+  Amazon Sidewalk service byte order and mapped 2484 MHz to Wi-Fi channel 14.
+- Updating an unchanged camera list now clears the reminder and saves the successful check
+  date while preserving the download date.
+- Local signature saves retain newer rule types. Upgrading older packs preserves custom rows
+  and keeps retired bundled rules out. Changing units or scale in an imported rule refreshes
+  cached readings. Existing camera downloads remain readable.
+
+### Changed
+
+- Rebuilt the 27 partial community translations. Android version code 12. No Room schema change,
+  new permissions or automatic network requests. Offline vendor data and opt-in lookups are unchanged.
+
 ## 1.3.2 — 2026-12-08
 
 Brings the signature catalog, the matching engine and the advertisement decoders up to Fieldwatch

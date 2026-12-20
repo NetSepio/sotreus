@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Slovenščina",
   "languageTag": "sl",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Zdaj",
     "nav_settings": "Nastavitve",
@@ -23,6 +23,7 @@
     "family_adj_audio": "Zvok",
     "family_adj_other": "Drugo",
     "entity_wifi_ap": "Dostopna točka Wi-Fi",
+    "confidence_high": "Visoka",
     "confidence_medium": "zmerno",
     "confidence_low": "Nizko",
     "label_mine": "Moje",
@@ -34,6 +35,8 @@
     "now": "Zdaj",
     "export_title": "Izvoz",
     "route_recenter": "Na sredino",
+    "route_view_close": "Bližnji pogled",
+    "route_view_whole": "Celotna pot",
     "heat_weak": "Šibko",
     "heat_strong": "Močno",
     "export_format_atak": "Paket ATAK",
@@ -49,6 +52,7 @@
     "ctx_rid_plate_french": "Francoski neposredni RID",
     "ctx_kv_rid_emergency": "Nujno stanje",
     "ctx_kv_rid_auth": "Avtentikacija",
+    "ctx_kv_address": "Naslov radia",
     "ctx_kv_last_heard": "Nazadnje slišano",
     "ctx_clear_confirm": "Izbriši",
     "ctx_scene_live": "V živo",
@@ -156,6 +160,7 @@
     "perm_not_now": "Ne zdaj",
     "perm_granted": "dovoljeno",
     "perm_continue": "Nadaljuj",
+    "about_strength_kicker": "Moč signala",
     "place_rename": "Preimenuj",
     "places_title": "Kraji",
     "places_kicker": "Kraji",
@@ -212,6 +217,7 @@
     "signatures_export": "Izvozi podpise",
     "field_low": "Nizko",
     "field_medium": "zmerno",
+    "field_high": "Visoka",
     "field_cameras_title": "Znane kamere"
   }
 }

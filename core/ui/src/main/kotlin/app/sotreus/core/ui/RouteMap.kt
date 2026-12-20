@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,7 +53,7 @@ import kotlin.math.roundToInt
 data class RouteMark(val lat: Double, val lon: Double, val label: String, val attention: Boolean = false)
 
 /** A camera from a downloaded list (OpenStreetMap data). Mapped by people, not sensed by this phone. */
-data class RouteCamera(val lat: Double, val lon: Double, val label: String)
+data class RouteCamera(val key: String, val lat: Double, val lon: Double, val label: String)
 
 /** This phone's latest fix, drawn as "now" on a live path. [accuracyM] draws the ring around it. */
 data class RouteHere(val lat: Double, val lon: Double, val accuracyM: Float?)
@@ -74,6 +76,9 @@ fun RouteMap(
     approximate: Boolean = false,
     here: RouteHere? = null,
     live: Boolean = false,
+    selectedCamera: String? = null,
+    onCameraSelected: (String?) -> Unit = {},
+    onCameraDetails: () -> Unit = {},
 ) {
     val c = SotreusTheme.colors
     var view by rememberSaveable { mutableStateOf(if (live) RouteView.CLOSE else RouteView.WHOLE) }
@@ -91,6 +96,7 @@ fun RouteMap(
     val latest by rememberUpdatedState(points)
     val latestMarks by rememberUpdatedState(marks)
     val latestCameras by rememberUpdatedState(cameras)
+    val selectCamera by rememberUpdatedState(onCameraSelected)
     val latestHere by rememberUpdatedState(here)
     val clusterLabel = stringResource(R.string.route_camera_cluster)
     val heardLabel = stringResource(R.string.route_mark_heard)
@@ -154,7 +160,7 @@ fun RouteMap(
             }.toTypedArray()))
         style.getSourceAs<GeoJsonSource>(CAMERA_SOURCE)?.setGeoJson(FeatureCollection.fromFeatures(
             latestCameras.filter { valid(it.lat, it.lon) }.map { cam ->
-                Feature.fromGeometry(Point.fromLngLat(cam.lon, cam.lat)).apply { addStringProperty("label", cam.label) }
+                Feature.fromGeometry(Point.fromLngLat(cam.lon, cam.lat)).apply { addStringProperty("cameraKey", cam.key) }
             }.toTypedArray()))
         aim(target, clean)
     }
@@ -239,16 +245,16 @@ fun RouteMap(
                     val start = if (heard == null && tip == null) ready.queryRenderedFeatures(point, START_LAYER).firstOrNull() else null
                     val camera = if (heard == null && tip == null && start == null) ready.queryRenderedFeatures(point, CAMERA_LAYER).firstOrNull() else null
                     val cluster = if (heard == null && tip == null && start == null && camera == null) ready.queryRenderedFeatures(point, CAMERA_CLUSTER_LAYER).firstOrNull() else null
+                    selectCamera(camera?.getStringProperty("cameraKey"))
                     picked = heard?.getStringProperty("label")?.let { String.format(heardLabel, it) }
                         ?: tip?.let { hereLabel }
                         ?: start?.let { startLabel }
-                        ?: camera?.getStringProperty("label")
                         ?: cluster?.let { String.format(clusterLabel, it.getNumberProperty("point_count")?.toInt() ?: 0) }
                     if (cluster != null) {
                         following = false
                         ready.animateCamera(CameraUpdateFactory.newLatLngZoom(at, ready.cameraPosition.zoom + 2))
                     }
-                    picked != null
+                    camera != null || picked != null
                 }
                 map = ready
             } }
@@ -258,13 +264,33 @@ fun RouteMap(
             horizontalArrangement = Arrangement.spacedBy(SotreusTheme.spacing.m),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SegmentedToggle(viewOptions, view, { picked = null; view = it; following = true; aimed = ""; map?.let(::update) },
+            SegmentedToggle(viewOptions, view, { picked = null; selectCamera(null); view = it; following = true; aimed = ""; map?.let(::update) },
                 Modifier.widthIn(max = TOGGLE_MAX).background(c.ink.copy(alpha = OVERLAY_ALPHA), SotreusTheme.shapes.pill))
             if (!following) CompactButton(stringResource(R.string.route_recenter), { following = true; aimed = ""; map?.let(::update) })
         }
         metersPerPx?.let { ScaleBar(it, Modifier.align(Alignment.BottomEnd).padding(SotreusTheme.spacing.m)) }
-        picked?.let { label ->
-            StateChip(label, ChipTone.NEUTRAL, Modifier.align(Alignment.BottomStart).padding(start = SotreusTheme.spacing.m, end = SCALE_CLEARANCE, bottom = LOGO_CLEARANCE), small = false)
+        val selection = Modifier.align(Alignment.BottomStart).padding(
+            start = SotreusTheme.spacing.m, end = SCALE_CLEARANCE, bottom = LOGO_CLEARANCE,
+        )
+        val camera = selectedCamera?.let { key -> cameras.firstOrNull { it.key == key } }
+        if (camera != null) {
+            // Wrap the provenance even on a narrow map or at large font sizes.
+            Surface(
+                onClick = onCameraDetails,
+                modifier = selection,
+                shape = SotreusTheme.shapes.tile,
+                color = c.surfaceRaised,
+                contentColor = c.reservedV11Network,
+            ) {
+                Box(
+                    Modifier.heightIn(min = SotreusTheme.sizes.minTouch).padding(SotreusTheme.spacing.s),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Text(camera.label, style = SotreusTheme.typography.monoLabelS)
+                }
+            }
+        } else {
+            picked?.let { label -> StateChip(label, ChipTone.NEUTRAL, selection, small = false) }
         }
     }
 }

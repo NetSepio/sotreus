@@ -136,14 +136,19 @@ class KnownCamerasTest {
     }
 
     @Test
-    fun anOlderPlateFileStillReads() {
+    fun anOlderPlateFileStillReads() = checkLegacyList(2)
+
+    @Test
+    fun thePreviousCacheKeepsSensorKindsWithoutInventingDates() = checkLegacyList(3)
+
+    private fun checkLegacyList(version: Int) {
         val dest = File(tempDir(), "plates.bin")
         DataOutputStream(FileOutputStream(dest)).use { out ->
             out.write(byteArrayOf('F'.code.toByte(), 'W'.code.toByte(), 'F'.code.toByte(), 'C'.code.toByte()))
-            out.writeShort(2)
+            out.writeShort(version)
             out.writeInt(FlockApproach.MIN_COUNT)
             out.writeLong(5L)
-            val etag = "v2".toByteArray()
+            val etag = "v$version".toByteArray()
             out.writeShort(etag.size)
             out.write(etag)
             repeat(FlockApproach.MIN_COUNT) { i ->
@@ -154,12 +159,15 @@ class KnownCamerasTest {
                 val brand = if (i == 1) "Vigilant".toByteArray() else ByteArray(0)
                 out.writeByte(brand.size)
                 out.write(brand)
+                if (version == 3) out.writeByte(SensorKind.SPEED.ordinal)
                 out.writeByte(0)
             }
         }
         val saved = FlockStore.read(dest)!!
-        assertEquals(2, saved.header.version)
-        assertEquals(SensorKind.PLATE, saved.cameras.first().kind)
+        assertEquals(version, saved.header.version)
+        assertEquals(if (version == 3) SensorKind.SPEED else SensorKind.PLATE, saved.cameras.first().kind)
+        assertEquals(0, saved.cameras.first().checkedDay)
+        assertEquals(0L, saved.cameras.first().editedSec)
         assertTrue(saved.cameras.first().flock)
         assertEquals("Vigilant", saved.cameras.first { it.key == 2L }.brand)
     }
@@ -238,7 +246,99 @@ class KnownCamerasTest {
 
     private fun east(lat: Double, lon: Double, meters: Double): Double = lon + meters / (111_320.0 * cos(Math.toRadians(lat)).coerceAtLeast(0.2))
 
+    // Camera metadata from Fieldwatch 62df564, including calendar validation and bounded UTF-8.
+    @Test
+    fun cameraFactsFollowTheEditTheCheckAndTheOperator() {
+        LanguageText.clear()
+        assertEquals(
+            java.time.Instant.parse("2026-05-26T03:54:51Z").epochSecond,
+            parseOsmInstant("2026-05-26T03:54:51Z"),
+        )
+        assertEquals(0L, parseOsmInstant("2026-05-26"))
+        assertEquals(0L, parseOsmInstant("nope"))
+        assertEquals(0, parseCheckDay("2024-02-30"))
+        assertEquals(0, parseCheckDay("05/26/2026"))
+        assertEquals(0, parseCheckDay("2025-02-29"))
+        val trimmed = parseCheckDay(" 2026-05-26 ")
+        assertTrue(trimmed > 0)
+        assertEquals(trimmed, parseCheckDay("2026-05-26"))
+        assertEquals("pole", cameraMount("Pole"))
+        assertEquals("street_lamp", cameraMount("STREET_LAMP"))
+        assertEquals("street_lamp", cameraMount("street lamp"))
+        assertEquals("Roof", cameraMount("roof"))
+        assertEquals("School roof", cameraMount("school roof"))
+        assertEquals("parking", cameraZone("Parking"))
+        assertEquals("School", cameraZone("school"))
+        assertEquals("School yard", cameraZone("school yard"))
+        val clipped = cameraMount("r".repeat(80))
+        assertEquals(60, clipped.length)
+        assertTrue(clipped.endsWith("..."))
+        assertTrue(clipped.encodeToByteArray().size <= 60)
+        val wide = cameraZone("é".repeat(40))
+        assertTrue(wide.length <= 60)
+        assertTrue(wide.encodeToByteArray().size <= 60)
+        assertTrue(wide.endsWith("..."))
+        assertEquals("City {Denver}", cameraOperator("City {Denver}"))
+        assertEquals("City of Denver", cameraOperator("City\nof\tDenver"))
+
+        val parsed = parseFlock(StringReader(DETAILS))
+        val denver = parsed.first { it.key == 1L }
+        assertEquals("Flock Safety", denver.brand)
+        assertTrue(denver.flock)
+        assertEquals(parseOsmInstant("2026-05-26T03:54:51Z"), denver.editedSec)
+        assertEquals(parseCheckDay("2026-05-27"), denver.checkedDay)
+        assertEquals("City of Denver", denver.operatorName)
+        assertFalse(denver.detailsStale(java.time.LocalDate.parse("2028-05-27")))
+        assertTrue(denver.detailsStale(java.time.LocalDate.parse("2028-05-28")))
+        assertEquals("pole", denver.mount)
+        assertEquals("traffic", denver.zone)
+        val lamp = parsed.first { it.key == 2L }
+        assertEquals("Flock Safety", lamp.brand)
+        assertTrue(lamp.flock)
+        assertEquals(0L, lamp.editedSec)
+        assertEquals(parseCheckDay("2024-10-01"), lamp.checkedDay)
+        assertEquals("Flock Safety", lamp.operatorName)
+        assertEquals("street_lamp", lamp.mount)
+        assertEquals("parking", lamp.zone)
+        val way = parsed.first { it.key == -3L }
+        assertEquals("Vigilant", way.brand)
+        assertFalse(way.flock)
+        assertEquals(0L, way.editedSec)
+        assertEquals(0, way.checkedDay)
+        assertEquals("Vigilant", way.operatorName)
+        assertEquals("Roof", way.mount)
+        assertEquals("School yard", way.zone)
+        val wideOp = "x".repeat(70) + " flock"
+        val clippedFlock = parseFlock(
+            StringReader(
+                """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[-104.0,39.0]},"properties":{"osmId":9,"osmType":"node","operator":"$wideOp"}}]}""",
+            ),
+        ).single()
+        assertTrue(clippedFlock.flock)
+        assertFalse(clippedFlock.brand.contains("flock", ignoreCase = true))
+        assertTrue(clippedFlock.operatorName.endsWith("..."))
+        assertTrue(clippedFlock.operatorName.length <= 60)
+        assertTrue(clippedFlock.operatorName.encodeToByteArray().size <= 60)
+
+        val dest = File(tempDir(), "details.bin")
+        val cameras = List(FlockApproach.MIN_COUNT) { denver.copy(key = it.toLong()) }
+        assertTrue(FlockStore.install(dest, cameras, "v4", 1L))
+        assertEquals(denver.editedSec, FlockStore.peek(dest)!!.newestEditedSec)
+        assertEquals(denver, FlockStore.read(dest)!!.cameras.first { it.key == 1L })
+    }
+
     private companion object {
+        val DETAILS = """
+            {"type":"FeatureCollection","features":[
+              {"type":"Feature","geometry":{"type":"Point","coordinates":[-104.99,39.74]},
+               "properties":{"osmId":1,"osmType":"node","brand":"Flock Safety","operator":"City of Denver","osmTimestamp":"2026-05-26T03:54:51Z","checkDate":"2026-05-27","mountType":"pole","surveillanceZone":"traffic"}},
+              {"type":"Feature","geometry":{"type":"Point","coordinates":[-104.98,39.75]},
+               "properties":{"osmId":2,"osmType":"node","operator":"Flock Safety","check_date":"2024-10-01","mountType":"street lamp","surveillanceZone":"parking"}},
+              {"type":"Feature","geometry":{"type":"Point","coordinates":[-104.97,39.76]},
+               "properties":{"osmId":3,"osmType":"way","brand":"Vigilant","operator":"Vigilant","osmTimestamp":"nope","checkDate":"2024-02-30","mountType":"roof","surveillanceZone":"school yard"}}
+            ]}
+        """.trimIndent()
+
         val FIXTURE = """
             {"type":"FeatureCollection","features":[
               {"type":"Feature","geometry":{"type":"Point","coordinates":[-104.99,39.74]},

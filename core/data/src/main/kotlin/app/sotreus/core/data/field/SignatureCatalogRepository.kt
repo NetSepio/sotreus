@@ -44,9 +44,17 @@ class SignatureCatalogRepository @Inject constructor(
     suspend fun import(text: String): Int = withContext(Dispatchers.IO) { mutex.withLock {
         val p = preview(text).pack
         val merged = SignaturePackValidation.merge(classifier.fleets, p)
-        val next = SignatureExchange.pack(merged, maxOf(_version.value, p.catalogVersion, STOCK_VERSION), build.versionName, Instant.now().toString())
+        // Persist internal IDs and every rule. The legacy exchange format drops newer rules.
+        val next = SignaturePack(
+            format = SignaturePack.RSI_FORMAT, fleets = merged,
+            catalogVersion = maxOf(_version.value, p.catalogVersion, STOCK_VERSION),
+            appVersion = build.versionName, exportedAt = Instant.now().toString(),
+        )
         val temp = File(file.parentFile, file.name + ".tmp")
-        temp.writeText(SignatureExchange.encode(next)); check(temp.renameTo(file)) { "Could not save signatures" }
+        val encoded = SignatureExchange.encode(next)
+        SignaturePackValidation.parse(encoded, saved = true)
+        temp.writeText(encoded)
+        check(temp.renameTo(file)) { "Could not save signatures" }
         apply(next); _count.value
     } }
     suspend fun restore() = withContext(Dispatchers.IO) { mutex.withLock {

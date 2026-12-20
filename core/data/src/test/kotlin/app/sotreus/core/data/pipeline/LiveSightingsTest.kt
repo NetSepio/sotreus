@@ -11,6 +11,25 @@ class LiveSightingsTest {
         manufacturerDataHex = "", rawHex = "", extras = "", at = at, fresh = fresh,
     )
 
+    @Test fun channelEvidenceStaysWithItsReceiverAndExcludesClients() {
+        val live = LiveSightings()
+        fun hear(key: String, role: WifiObservation, mac: String) = live.upsert(
+            key, observation(1_000).copy(mac = mac, facts = RadioFacts(wifiObservation = role)),
+        )
+        val edge = hear("a", WifiObservation.EDGE_AP, "00:11:22:33:44:01")
+        hear("b", WifiObservation.EDGE_AP, "00:11:22:33:44:02")
+        val probe = hear("c", WifiObservation.EDGE_PROBE, "00:11:22:33:44:03")
+        val phone = hear("d", WifiObservation.PHONE_AP, "00:11:22:33:44:04")
+        fun details(row: Sighting) = DecodedFacts.rows(row, false, live.live.values.toList())
+        assertTrue(FactRow("Channel", "The Edge heard 1 other access point on this channel") in details(edge))
+        assertTrue(FactRow("Other radios with this name", "1") in details(edge))
+        assertTrue(details(probe).isEmpty())
+        assertTrue(FactRow("Channel", "This phone has heard no other on this channel") in details(phone))
+        val switched = hear("b", WifiObservation.EDGE_PROBE, "00:11:22:33:44:02")
+        assertTrue(details(switched).isEmpty())
+        assertTrue(FactRow("Channel", "The Edge heard no other access points on this channel") in details(edge))
+    }
+
     @Test fun cachedWifiNeverRefreshesLastHeardOrPresence() {
         val live = LiveSightings()
         live.upsert("a", observation(1_000))

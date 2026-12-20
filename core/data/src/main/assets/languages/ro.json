@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Română",
   "languageTag": "ro",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Acum",
     "nav_settings": "Setări",
@@ -23,6 +23,7 @@
     "family_adj_audio": "Sunet",
     "family_adj_other": "Altele",
     "entity_wifi_ap": "Punct de acces Wi-Fi",
+    "confidence_high": "Înaltă",
     "confidence_medium": "moderat",
     "confidence_low": "Scăzut",
     "label_mine": "Ale mele",
@@ -34,6 +35,8 @@
     "now": "Acum",
     "export_title": "Exportă",
     "route_recenter": "Recentrează",
+    "route_view_close": "Vedere de aproape",
+    "route_view_whole": "Tot traseul",
     "heat_weak": "Slab",
     "heat_strong": "Puternic",
     "export_format_atak": "Pachet ATAK",
@@ -50,6 +53,7 @@
     "ctx_kv_rid_emergency": "Urgență",
     "ctx_kv_rid_auth": "Autentificare",
     "ctx_kv_signal": "Semnal",
+    "ctx_kv_address": "Adresă radio",
     "ctx_kv_last_heard": "Ultima auzire",
     "ctx_clear_confirm": "Șterge",
     "ctx_scene_live": "În direct",
@@ -157,6 +161,7 @@
     "perm_not_now": "Nu acum",
     "perm_granted": "acordat",
     "perm_continue": "Continuă",
+    "about_strength_kicker": "Puterea semnalului",
     "place_rename": "Redenumește",
     "places_title": "Locuri",
     "places_kicker": "Locuri",
@@ -212,6 +217,7 @@
     "signatures_export": "Exportă amprente",
     "field_low": "Scăzut",
     "field_medium": "moderat",
+    "field_high": "Înaltă",
     "field_cameras_title": "Camere cunoscute"
   }
 }

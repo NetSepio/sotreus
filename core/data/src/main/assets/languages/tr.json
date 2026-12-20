@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Türkçe",
   "languageTag": "tr",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Şimdi",
     "nav_settings": "Ayarlar",
@@ -23,6 +23,7 @@
     "family_adj_audio": "Ses",
     "family_adj_other": "Diğer",
     "entity_wifi_ap": "Wi-Fi erişim noktası",
+    "confidence_high": "Yüksek",
     "confidence_medium": "orta",
     "confidence_low": "Düşük",
     "label_mine": "Benim",
@@ -39,6 +40,8 @@
     "duration_s": "%1$d sn",
     "export_title": "Aktar",
     "route_recenter": "Yeniden ortala",
+    "route_view_close": "Yakın görünüm",
+    "route_view_whole": "Tüm yol",
     "heat_weak": "Zayıf",
     "heat_strong": "Güçlü",
     "export_format_atak": "ATAK paketi",
@@ -55,6 +58,7 @@
     "ctx_kv_rid_emergency": "Acil durum",
     "ctx_kv_rid_auth": "Kimlik doğrulama",
     "ctx_kv_signal": "Sinyal",
+    "ctx_kv_address": "Radyo adresi",
     "ctx_kv_last_heard": "Son duyulma",
     "ctx_clear_confirm": "Sil",
     "ctx_scene_live": "Canlı",
@@ -86,6 +90,7 @@
     "meta_vendor": "Üretici",
     "meta_service_data": "Hizmet verisi",
     "meta_connectable": "Bağlanabilir",
+    "meta_standard": "Standart",
     "meta_yes": "Evet",
     "meta_no": "Hayır",
     "entity_notes": "Notlar",
@@ -165,6 +170,7 @@
     "perm_not_now": "Şimdi değil",
     "perm_granted": "verildi",
     "perm_continue": "Sürdür",
+    "about_strength_kicker": "Sinyal gücü",
     "place_rename": "Adı değiştir",
     "places_title": "Yerler",
     "places_kicker": "Yerler",
@@ -221,6 +227,7 @@
     "signatures_export": "İmzaları dışa aktar",
     "field_low": "Düşük",
     "field_medium": "orta",
+    "field_high": "Yüksek",
     "field_cameras_title": "Bilinen kameralar"
   }
 }

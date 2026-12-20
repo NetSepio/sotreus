@@ -190,6 +190,20 @@ within 20 seconds of the radio measurement. These conservative starting threshol
 validation; they establish shared observations, not a device owner or intent. Address rotation
 starts a new entity. Evidence collected before a process restart is not stitched to a new run.
 
+**Field Tools → Separated finder tags** is a separate, opt-in check for tags broadcasting a
+separated state. Each place must be at least 100 m from every previous place. Changing sensitivity
+applies to the current session. Switching the feature off clears its in-memory evidence.
+
+| Sensitivity | Minimum duration | Minimum places | Maximum gap |
+|---|---:|---:|---:|
+| Low | 60 min | 4 | 20 min |
+| Standard (default) | 30 min | 3 | 20 min |
+| High | 15 min | 2 | 10 min |
+
+A Find My type is a claim in the advertisement. Other devices can imitate it. Wi-Fi beacon details
+on Android 11 and later are also self-reported. A neighboring address listed by an access point
+does not count as a separate sighting. Same-name access points keep separate histories.
+
 The release lookup snapshot is recorded in `sensing/android/src/main/assets/lookups/radiodb.sources.json`
 with source URLs, counts and SHA-256 hashes. Refresh it explicitly before a release:
 
@@ -217,7 +231,7 @@ Remote ID advertised aircraft/operator positions are labelled separately and rem
 
 **Settings → Language packs** offers 27 partial community translations and a Sotreus English
 template for local imports. Missing or incompatible entries stay English. **Signatures** supports
-reviewing/importing packs and restoring bundled catalog 141 without replacing vendor data.
+reviewing/importing packs and restoring bundled catalog 170 (559 signatures) without replacing vendor data.
 Imports read `radio-signatures` files (RSI-1, `.rsi`) and older Fieldwatch JSON; exports are RSI-1.
 Online map consent is separate from manual vendor lookup consent. OpenFreeMap map areas and the
 requester's IP are visible to the map service when enabled; see its

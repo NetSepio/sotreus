@@ -1,8 +1,10 @@
 package app.sotreus.core.data.edge
 
 import app.sotreus.edge.protocol.EdgeBodies
+import app.sotreus.edge.protocol.EdgeEvent
 import app.sotreus.edge.protocol.EdgeRecordCodec
 import app.sotreus.edge.protocol.EdgeRecordType
+import app.sotreus.edge.protocol.LiveRow
 import app.sotreus.edge.protocol.SightingBody
 import app.sotreus.edge.protocol.SightingKind
 import app.sotreus.edge.protocol.WifiAuth
@@ -34,6 +36,7 @@ class EdgeObservationsTest {
         val b = body(EdgeRecordType.WIFI_AP, EdgeBodies.ap("24:2F:D0:BD:0F:10", 11, -70, auth = WifiAuth.WPA3, ssid = "Office", remoteId = rid))
         val o = EdgeObservations.of(b, 5)
         assertEquals(FwKind.WIFI, o.kind)
+        assertEquals(app.sotreus.intelligence.fieldwatch.WifiObservation.EDGE_AP, o.facts.wifiObservation)
         assertEquals("Office", o.name)
         assertEquals(2462, o.frequencyMhz)
         assertEquals(11, o.channel)
@@ -52,6 +55,20 @@ class EdgeObservationsTest {
         assertEquals(SightingKind.WIFI_PROBE, EdgeHub.kindOf(o))
         assertEquals("", o.name)
         assertEquals("wifi:CA:2A:F0:E6:B6:01", EdgeObservations.key(b))
+    }
+
+    @Test fun watchKeepsTheLiveClientRoleBeforeTheFullRecordArrives() {
+        val bodies = mutableMapOf<String, SightingBody>()
+        val row = LiveRow(SightingKind.WIFI_PROBE, "CA:2A:F0:E6:B6:01", -80, -75, 0, 1)
+        val signal = EdgeEvent.Rssi("wifi", row.address, -60, 6, 500, null)
+        EdgeObservations.liveBody(row, bodies)
+        val watched = EdgeObservations.of(EdgeObservations.watchBody(signal, bodies), 500, signal.rssi)
+        assertTrue(EdgeHub.isProbe(watched))
+        assertEquals(-60, watched.rssi)
+
+        EdgeObservations.liveBody(row.copy(kind = SightingKind.WIFI_AP), bodies)
+        val changed = EdgeObservations.of(EdgeObservations.watchBody(signal, bodies), 600, signal.rssi)
+        assertEquals(SightingKind.WIFI_AP, EdgeHub.kindOf(changed))
     }
 
     @Test fun bareBodiesKeepAddressAndSignal() {

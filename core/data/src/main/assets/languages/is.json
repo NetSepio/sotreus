@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Íslenska",
   "languageTag": "is",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Núna",
     "nav_settings": "Stillingar",
@@ -23,6 +23,7 @@
     "family_adj_audio": "Hljóð",
     "family_adj_other": "Annað",
     "entity_wifi_ap": "Wi-Fi aðgangsstaður",
+    "confidence_high": "Hátt",
     "confidence_medium": "miðlungs",
     "confidence_low": "Lág",
     "label_mine": "Mitt",
@@ -37,6 +38,8 @@
     "duration_min": "%1$d mín.",
     "export_title": "Útflutningur",
     "route_recenter": "Miðja aftur",
+    "route_view_close": "Nálæg sýn",
+    "route_view_whole": "Öll leiðin",
     "heat_weak": "Veikt",
     "heat_strong": "Sterkt",
     "export_format_atak": "ATAK-pakki",
@@ -53,6 +56,7 @@
     "ctx_kv_rid_emergency": "Neyðarástand",
     "ctx_kv_rid_auth": "Auðkenning",
     "ctx_kv_signal": "Merki",
+    "ctx_kv_address": "Radíófang",
     "ctx_kv_last_heard": "Síðast heyrt",
     "ctx_clear_confirm": "Eyða",
     "ctx_scene_live": "Beint",
@@ -84,6 +88,7 @@
     "meta_vendor": "Framleiðandi",
     "meta_service_data": "Þjónustugögn",
     "meta_connectable": "Tengjanlegt",
+    "meta_standard": "Stöðluð",
     "meta_yes": "Já",
     "meta_no": "Nei",
     "entity_notes": "Glósur",
@@ -161,6 +166,7 @@
     "perm_not_now": "Ekki núna",
     "perm_granted": "veitt",
     "perm_continue": "Halda áfram",
+    "about_strength_kicker": "Merkjastyrkur",
     "place_rename": "Endurnefna",
     "places_title": "Staðir",
     "places_kicker": "Staðir",
@@ -217,6 +223,7 @@
     "signatures_export": "Flytja út undirskriftir",
     "field_low": "Lág",
     "field_medium": "miðlungs",
+    "field_high": "Hátt",
     "field_cameras_title": "Þekktar myndavélar"
   }
 }

@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Shqip",
   "languageTag": "sq",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Tani",
     "nav_settings": "Cilësimet",
@@ -21,6 +21,7 @@
     "family_adj_vehicle": "Mjet",
     "family_adj_other": "Tjetër",
     "entity_wifi_ap": "Pikë hyrjeje Wi-Fi",
+    "confidence_high": "Lartë",
     "confidence_medium": "mesatar",
     "confidence_low": "Ulët",
     "label_mine": "Imi",
@@ -32,6 +33,8 @@
     "now": "Tani",
     "export_title": "Eksporto",
     "route_recenter": "Kthe në qendër",
+    "route_view_close": "Pamje e afërt",
+    "route_view_whole": "E gjithë shtegu",
     "heat_weak": "Dobët",
     "heat_strong": "Fortë",
     "export_format_atak": "Paketë ATAK",
@@ -48,6 +51,7 @@
     "ctx_kv_rid_emergency": "Emergjencë",
     "ctx_kv_rid_auth": "Autentikim",
     "ctx_kv_signal": "Sinjal",
+    "ctx_kv_address": "Adresa e radios",
     "ctx_kv_last_heard": "Dëgjuar së fundi",
     "ctx_clear_confirm": "Fshi",
     "ctx_scene_live": "Drejtpërdrejt",
@@ -155,6 +159,7 @@
     "perm_not_now": "Jo tani",
     "perm_granted": "dhënë",
     "perm_continue": "Vazhdo",
+    "about_strength_kicker": "Fuqia e sinjalit",
     "place_rename": "Riemërto",
     "places_title": "Vende",
     "places_kicker": "Vende",
@@ -211,6 +216,7 @@
     "signatures_export": "Eksporto nënshkrimet",
     "field_low": "Ulët",
     "field_medium": "mesatar",
+    "field_high": "Lartë",
     "field_cameras_title": "Kamera të njohura"
   }
 }

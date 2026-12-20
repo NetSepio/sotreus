@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Deutsch",
   "languageTag": "de",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Jetzt",
     "nav_settings": "Einstellungen",
@@ -23,6 +23,7 @@
     "family_adj_audio": "Ton",
     "family_adj_other": "Andere",
     "entity_wifi_ap": "Wi-Fi-Zugangspunkt",
+    "confidence_high": "Hoch",
     "confidence_medium": "mäßig",
     "confidence_low": "Gering",
     "label_mine": "Eigen",
@@ -36,6 +37,8 @@
     "now": "Jetzt",
     "duration_min": "%1$d Min.",
     "route_recenter": "Neu zentrieren",
+    "route_view_close": "Nahansicht",
+    "route_view_whole": "Ganzer Weg",
     "heat_weak": "Schwach",
     "heat_strong": "Stark",
     "export_format_atak": "ATAK-Datenpaket",
@@ -51,6 +54,7 @@
     "ctx_rid_plate_french": "Französische Direkt-RID",
     "ctx_kv_rid_emergency": "Notfall",
     "ctx_kv_rid_auth": "Authentifizierung",
+    "ctx_kv_address": "Funkadresse",
     "ctx_kv_last_heard": "Zuletzt gehört",
     "ctx_clear_confirm": "Löschen",
     "ctx_scene_live": "Aktiv",
@@ -151,6 +155,7 @@
     "perm_not_now": "Nicht jetzt",
     "perm_granted": "erteilt",
     "perm_continue": "Weiter",
+    "about_strength_kicker": "Signalstärke",
     "place_rename": "Umbenennen",
     "places_title": "Orte",
     "places_kicker": "Orte",
@@ -206,6 +211,7 @@
     "signatures_export": "Signaturen exportieren",
     "field_low": "Gering",
     "field_medium": "mäßig",
+    "field_high": "Hoch",
     "field_cameras_title": "Bekannte Kameras"
   }
 }

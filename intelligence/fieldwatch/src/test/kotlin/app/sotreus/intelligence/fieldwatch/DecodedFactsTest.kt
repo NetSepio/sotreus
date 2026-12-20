@@ -61,6 +61,47 @@ class DecodedFactsTest {
     }
 
     @Test
+    fun maskedWifiOmitsNamesAndKeepsCountsAndModel() {
+        val wifi = radio(RadioKind.WIFI, RadioFacts(
+            wps = Wps("Maker", "Router", deviceName = "Private WPS"),
+            ciscoName = "Private AP", bssLoad = BssLoad(7, 55), country = "DE",
+            apRadios = listOf(ApRadio("AA:BB:CC:DD:EE:FF", name = "Private guest", channel = 6)),
+        )).copy(name = "Home", frequencyMhz = 2437)
+        val peers = listOf(wifi, wifi.copy(key = "other", mac = "AA:BB:CC:DD:EE:FF"))
+        val shown = DecodedFacts.rows(wifi, false, peers).toString()
+        assertTrue(shown.contains("Private WPS") && shown.contains("Private AP") && shown.contains("Private guest"))
+        val masked = DecodedFacts.rows(wifi, true, peers)
+        assertFalse(masked.toString().contains("Private"))
+        assertFalse(masked.toString().contains("DD:EE:FF"))
+        assertTrue(FactRow("Other radios with this name", "1") in masked)
+        assertTrue(FactRow("Model", "Router") in masked)
+        assertTrue(FactRow("Channel busy", "55%") in masked)
+        assertTrue(FactRow("Country", "DE") in masked)
+    }
+
+    @Test
+    fun onlyStructuredBluetoothReadingsAreShownAndAddressesCanBeMasked() {
+        val facts = RadioFacts(
+            mfgRecords = listOf(MfgRecord(0x004C, "090611040A00020A")),
+            serviceData = listOf(
+                ServiceDataRecord("0000180F-0000-1000-8000-00805F9B34FB", "32"),
+                ServiceDataRecord("FE2C", "00335046E4"),
+                ServiceDataRecord("FEAA", "00" + "FF".repeat(17)),
+                ServiceDataRecord("FE95", "08005B0500"),
+                ServiceDataRecord("181A", "ZZ"),
+            ),
+        )
+        val open = rows(RadioKind.BLE, facts)
+        assertTrue(open.getValue("AirPlay Target").contains("10.0.2.10"))
+        val masked = rows(RadioKind.BLE, facts, true)
+        assertFalse(masked.values.any { it.contains("10.0.2.10") || it.contains("FFFFFFFF") })
+        assertEquals("50%", masked["Battery"])
+        assertEquals("100%, charging", masked["Fast Pair case"])
+        assertTrue(masked.getValue("Xiaomi").contains("Encrypted"))
+        assertFalse("Temperature" in masked)
+    }
+
+    @Test
     fun aPlainRadioHasNoRows() {
         assertTrue(DecodedFacts.rows(radio(RadioKind.BLE, RadioFacts()), false).isEmpty())
     }

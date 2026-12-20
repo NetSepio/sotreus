@@ -1,5 +1,5 @@
 /*
- * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 9e947a0).
+ * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 62df564).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
  * Modified for Sotreus: package renamed.
  */
@@ -707,7 +707,7 @@ object SignatureCandidates {
 
     private val GENERIC_UUID = setOf(
         "FEF3", "FCF1", "FCB2", "FFF0", "FEAA", "FFF2",
-        "FD5A", "FEED", "FEDD", "FD44",
+        "FD5A", "FEED", "FD44",
         "1800", "1801", "180A", "180F", "1812", "181A", "FE2C",
     )
 }

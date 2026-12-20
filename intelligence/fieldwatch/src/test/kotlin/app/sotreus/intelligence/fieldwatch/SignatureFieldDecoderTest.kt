@@ -2,11 +2,14 @@
  * Ported from Fieldwatch (https://github.com/OffGridPete/Fieldwatch, commit 60c8ecc).
  * Copyright (c) 2026 Off Grid Pete LLC. MIT License; see licenses/MIT-Fieldwatch.txt.
  * Modified for Sotreus: package renamed.
+ * Updated with changes from upstream commit 62df564.
  */
 package app.sotreus.intelligence.fieldwatch
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
@@ -615,7 +618,7 @@ class SignatureFieldDecoderTest {
     fun catalogGoproHero12() {
         val fleet = DefaultCatalog.fleets().single { it.id == "fleet-gopro" }
         val rows = SignatureFieldDecoder.decodeSighting(
-            ble(0xF202, "02073E000000000000000001", fleet.id),
+            ble(0x02F2, "02073E000000000000000001", fleet.id),
             listOf(fleet),
         )
         assertEquals("2", rows.display("schema"))
@@ -803,6 +806,26 @@ class SignatureFieldDecoderTest {
     }
 
     @Test
+    fun catalogHuamiHeartRate() {
+        val fleet = DefaultCatalog.fleets().single { it.id == "fleet-huami" }
+        val on = SignatureFieldDecoder.decodeSighting(
+            ble(0x0157, "0202017D", fleet.id),
+            listOf(fleet),
+        )
+        assertEquals("125 bpm", on.display("activity_hr"))
+        val off = SignatureFieldDecoder.decodeSighting(
+            ble(0x0157, "020201FF", fleet.id),
+            listOf(fleet),
+        )
+        assertTrue(off.none { it.id == "activity_hr" })
+        val otherFrame = SignatureFieldDecoder.decodeSighting(
+            ble(0x0157, "0002017D", fleet.id),
+            listOf(fleet),
+        )
+        assertTrue(otherFrame.none { it.id == "activity_hr" })
+    }
+
+    @Test
     fun catalogTilePrivateId() {
         val fleet = DefaultCatalog.fleets().single { it.id == "fleet-tile" }
         val rows = SignatureFieldDecoder.decodeSighting(
@@ -835,21 +858,68 @@ class SignatureFieldDecoderTest {
         assertTrue(byId.getValue("fleet-nest-weave").decode != null)
         assertTrue(byId.getValue("fleet-tuya").decode != null)
         assertTrue(byId.getValue("fleet-tile").decode != null)
+        assertTrue(byId.getValue("fleet-huami").decode != null)
         assertTrue(byId.getValue("fleet-fitbit").decode == null)
         assertTrue(byId.getValue("fleet-airtag").decode == null)
         assertTrue(byId.getValue("fleet-tpms-ble").decode != null)
         assertTrue(byId.getValue("fleet-sytpms").decode != null)
         assertTrue(byId.getValue("fleet-tesla-tstpms").decode != null)
-        assertTrue(byId.getValue("fleet-goodyear").decode == null)
+        assertTrue(byId.getValue("fleet-goodyear").decode != null)
         assertTrue(byId.getValue("fleet-fobo").decode == null)
         assertTrue(byId.getValue("fleet-tirecheck").decode == null)
+        assertTrue(byId.getValue("fleet-schrader").decode == null)
+        assertTrue(byId.getValue("fleet-pacific-tpms").decode == null)
+        assertTrue(byId.getValue("fleet-huf").decode == null)
+        assertTrue(byId.getValue("fleet-air-weigh").decode == null)
+        assertTrue(byId.getValue("fleet-polar").decode == null)
+        assertTrue(byId.getValue("fleet-victron").decode == null)
+        assertTrue(byId.getValue("fleet-xiaomi-mihome").decode == null)
+        assertTrue(byId.getValue("fleet-switchbot").decode != null)
+        assertTrue(byId.getValue("fleet-tpms-service").decode == null)
+        assertTrue(SignatureFieldDecoder.marksLiveDecode(byId.getValue("fleet-tpms-service")))
+        assertTrue(SignatureFieldDecoder.marksLiveDecode(byId.getValue("fleet-victron")))
+        assertTrue(SignatureFieldDecoder.marksLiveDecode(byId.getValue("fleet-switchbot")))
+        assertTrue(SignatureFieldDecoder.marksLiveDecode(byId.getValue("fleet-ruuvi")))
+        assertFalse(SignatureFieldDecoder.marksLiveDecode(byId.getValue("fleet-fobo")))
+        assertFalse(SignatureFieldDecoder.marksLiveDecode(byId.getValue("fleet-schrader")))
+        assertFalse(SignatureFieldDecoder.marksLiveDecode(byId.getValue("fleet-fitbit")))
     }
+
+    @Test
+    fun catalogVictronNamesTheProductFromTheAdvertisement() {
+        val fleet = DefaultCatalog.fleets().single { it.id == "fleet-victron" }
+        val rows = SignatureFieldDecoder.decodeSighting(ble(0x02E1, "100257A0", fleet.id), listOf(fleet))
+        assertEquals("SmartSolar Charger MPPT 100/50", rows.display("model"))
+        assertFalse(rows.single { it.id == "model" }.live)
+        assertTrue(SignatureFieldDecoder.liveChips(ble(0x02E1, "100257A0", fleet.id), listOf(fleet)).isEmpty())
+        assertEquals("BMV-700", model(fleet, "10000302"))
+        assertEquals("BMV-702", model(fleet, "10000402"))
+        assertEquals("BMV-700H", model(fleet, "10000502"))
+        assertEquals("BlueSolar Charger MPPT 70/15", model(fleet, "10000003"))
+        assertEquals("BlueSolar Charger MPPT 75/50", model(fleet, "100040A0"))
+        assertEquals("BlueSolar Charger MPPT 75/15", model(fleet, "100042A0"))
+        assertEquals("SmartSolar Charger MPPT 75/15", model(fleet, "100053A0"))
+        assertTrue(SignatureFieldDecoder.decodeSighting(ble(0x02E1, "000257A0", fleet.id), listOf(fleet)).isEmpty())
+        assertTrue(SignatureFieldDecoder.decodeSighting(ble(0x02E1, "1002", fleet.id), listOf(fleet)).isEmpty())
+        assertTrue(SignatureFieldDecoder.decodeSighting(ble(0x02E1, "1002FFFF", fleet.id), listOf(fleet)).isEmpty())
+        assertTrue(SignatureFieldDecoder.decodeSighting(ble(0x004C, "100257A0", fleet.id), listOf(fleet)).isEmpty())
+        val other = DefaultCatalog.fleets().single { it.id == "fleet-goodyear" }
+        assertTrue(
+            SignatureFieldDecoder.decodeSighting(ble(0x02E1, "100257A0", other.id), listOf(other))
+                .none { it.id == "model" },
+        )
+        assertTrue(VictronModel.name(1) == null)
+        assertTrue(VictronModel.name(0x0B) == null)
+    }
+
+    private fun model(fleet: Fleet, dataHex: String): String =
+        SignatureFieldDecoder.decodeSighting(ble(0x02E1, dataHex, fleet.id), listOf(fleet)).display("model")
 
     @Test
     fun catalogAftermarketTpmsPressureTempBattery() {
         val fleet = DefaultCatalog.fleets().single { it.id == "fleet-tpms-ble" }
         val rows = SignatureFieldDecoder.decodeSighting(
-            ble(0x0001, "80EACA108A78E36D0000E60A00005B00", fleet.id),
+            ble(0x0100, "80EACA108A78E36D0000E60A00005B00", fleet.id),
             listOf(fleet),
         )
         assertEquals("1", rows.display("wheel"))
@@ -876,6 +946,33 @@ class SignatureFieldDecoderTest {
     }
 
     @Test
+    fun catalogGoodyearTpmsBestGuess() {
+        val fleet = DefaultCatalog.fleets().single { it.id == "fleet-goodyear" }
+        val rows = SignatureFieldDecoder.decodeSighting(
+            ble(0x0B99, "01055BCAFF22043002A0DA43B401", fleet.id),
+            listOf(fleet),
+        )
+        assertEquals("91 °F", rows.display("temperature"))
+        assertEquals("202 kPa", rows.display("pressure"))
+        assertTrue(rows.none { it.live })
+        val otherCompany = SignatureFieldDecoder.decodeSighting(
+            ble(0x0100, "01055BCAFF22043002A0DA43B401", fleet.id),
+            listOf(fleet),
+        )
+        assertTrue(otherCompany.isEmpty())
+        val shortFrame = SignatureFieldDecoder.decodeSighting(
+            ble(0x0B99, "01055BCAFF22043002A0DA43B4", fleet.id),
+            listOf(fleet),
+        )
+        assertTrue(shortFrame.isEmpty())
+        val otherMarker = SignatureFieldDecoder.decodeSighting(
+            ble(0x0B99, "00055BCAFF22043002A0DA43B401", fleet.id),
+            listOf(fleet),
+        )
+        assertTrue(otherMarker.isEmpty())
+    }
+
+    @Test
     fun catalogTeslaTstpmsAwakePressure() {
         val fleet = DefaultCatalog.fleets().single { it.id == "fleet-tesla-tstpms" }
         val rows = SignatureFieldDecoder.decodeSighting(
@@ -899,6 +996,488 @@ class SignatureFieldDecoderTest {
         assertTrue(rows.none { it.id == "pressure" })
         assertTrue(rows.none { it.id == "temperature" })
         assertTrue(rows.none { it.id == "battery" })
+    }
+
+    @Test
+    fun catalogSwitchBotDeviceTypeUsesServiceDataBits() {
+        val fleet = DefaultCatalog.fleets().single { it.id == "fleet-switchbot" }
+        assertEquals("Bot", SignatureFieldDecoder.decodeSighting(bleService("FD3D", "48", fleet.id), listOf(fleet)).display("device"))
+        assertEquals("Bot", SignatureFieldDecoder.decodeSighting(bleService("FD3D", "C8", fleet.id), listOf(fleet)).display("device"))
+        assertEquals("Humidifier", SignatureFieldDecoder.decodeSighting(bleService("FD3D", "65", fleet.id), listOf(fleet)).display("device"))
+        assertEquals("Curtain 3", SignatureFieldDecoder.decodeSighting(bleService("FD3D", "7B", fleet.id), listOf(fleet)).display("device"))
+        assertEquals("1", SignatureFieldDecoder.decodeSighting(bleService("FD3D", "01", fleet.id), listOf(fleet)).display("device"))
+        assertTrue(SignatureFieldDecoder.decodeSighting(bleService("FD3D", "00", fleet.id), listOf(fleet)).isEmpty())
+        assertTrue(SignatureFieldDecoder.decodeSighting(bleService("FD3D", "80", fleet.id), listOf(fleet)).isEmpty())
+    }
+
+    @Test
+    fun catalogSwitchBotMeterReadsThePublishedBroadcast() {
+        val fleet = DefaultCatalog.fleets().single { it.id == "fleet-switchbot" }
+        val meter = SignatureFieldDecoder.decodeSighting(switchBot("5400E4059838"), listOf(fleet))
+        assertEquals("Meter", meter.display("device"))
+        assertEquals("100 %", meter.display("battery"))
+        assertEquals("24.5 °C", meter.display("temperature"))
+        assertEquals("56 %", meter.display("humidity"))
+        assertTrue(meter.none { it.id == "co2" })
+        assertTrue(meter.none { it.live })
+
+        val fromManufacturer = SignatureFieldDecoder.decodeSighting(
+            switchBot("5400E4059838", "0000000000002903059838"),
+            listOf(fleet),
+        )
+        assertEquals("24.5 °C", fromManufacturer.display("temperature"))
+        assertEquals("56 %", fromManufacturer.display("humidity"))
+
+        val outdoor = SignatureFieldDecoder.decodeSighting(
+            switchBot("770064", "000000000000360302963700"),
+            listOf(fleet),
+        )
+        assertEquals("Indoor/Outdoor Thermo-Hygrometer", outdoor.display("device"))
+        assertEquals("100 %", outdoor.display("battery"))
+        assertEquals("22.2 °C", outdoor.display("temperature"))
+        assertEquals("55 %", outdoor.display("humidity"))
+
+        val belowZero = SignatureFieldDecoder.decodeSighting(switchBot("540032010328"), listOf(fleet))
+        assertEquals("50 %", belowZero.display("battery"))
+        assertEquals("-3.1 °C", belowZero.display("temperature"))
+        assertEquals("40 %", belowZero.display("humidity"))
+
+        val zero = SignatureFieldDecoder.decodeSighting(switchBot("540064000000"), listOf(fleet))
+        assertEquals("0 °C", zero.display("temperature"))
+        assertEquals("0 %", zero.display("humidity"))
+
+        val fahrenheitScale = SignatureFieldDecoder.decodeSighting(switchBot("5400E40598B8"), listOf(fleet))
+        assertEquals("24.5 °C", fahrenheitScale.display("temperature"))
+        assertEquals("56 %", fahrenheitScale.display("humidity"))
+
+        val badTenth = SignatureFieldDecoder.decodeSighting(switchBot("5400640A9838"), listOf(fleet))
+        assertEquals("100 %", badTenth.display("battery"))
+        assertEquals("56 %", badTenth.display("humidity"))
+        assertTrue(badTenth.none { it.id == "temperature" })
+
+        val badHumidity = SignatureFieldDecoder.decodeSighting(switchBot("540064059864"), listOf(fleet))
+        assertEquals("24.5 °C", badHumidity.display("temperature"))
+        assertTrue(badHumidity.none { it.id == "humidity" })
+
+        val curtain = SignatureFieldDecoder.decodeSighting(
+            switchBot("7B0064059838", "0000000000002903059838"),
+            listOf(fleet),
+        )
+        assertEquals("Curtain 3", curtain.display("device"))
+        assertEquals("100 %", curtain.display("battery"))
+        assertEquals("5 %", curtain.display("position"))
+        assertEquals("no", curtain.display("moving"))
+        assertTrue(curtain.none { it.id == "temperature" || it.id == "humidity" || it.id == "co2" })
+
+        val purifier = SignatureFieldDecoder.decodeSighting(switchBot("2A0050059838"), listOf(fleet))
+        assertEquals("Air Purifier (US)", purifier.display("device"))
+        assertEquals("80 %", purifier.display("battery"))
+        assertTrue(purifier.none { it.id == "temperature" })
+
+        val hub = SignatureFieldDecoder.decodeSighting(switchBot("7600"), listOf(fleet))
+        assertEquals("Hub 2", hub.display("device"))
+        assertTrue(hub.none { it.id == "battery" || it.id == "temperature" })
+
+        val fullBatteryFlag = SignatureFieldDecoder.decodeSighting(switchBot("4800FF"), listOf(fleet))
+        assertEquals("Bot", fullBatteryFlag.display("device"))
+        assertTrue(fullBatteryFlag.none { it.id == "battery" })
+        assertEquals(
+            "100 %",
+            SignatureFieldDecoder.decodeSighting(switchBot("4800E4"), listOf(fleet)).display("battery"),
+        )
+
+        val plus = SignatureFieldDecoder.decodeSighting(
+            switchBot("690064010A14", "0000000000000000009637"),
+            listOf(fleet),
+        )
+        assertEquals("Meter Plus", plus.display("device"))
+        assertEquals("22 °C", plus.display("temperature"))
+        assertEquals("55 %", plus.display("humidity"))
+
+        val plusShort = SignatureFieldDecoder.decodeSighting(
+            switchBot("690064010A14", "00000000000000000096"),
+            listOf(fleet),
+        )
+        assertEquals("100 %", plusShort.display("battery"))
+        assertTrue(plusShort.none { it.id == "temperature" || it.id == "humidity" })
+
+        val meterShort = SignatureFieldDecoder.decodeSighting(
+            switchBot("5400E4059838", "00000000000029030598"),
+            listOf(fleet),
+        )
+        assertEquals("24.5 °C", meterShort.display("temperature"))
+
+        val otherCompany = SignatureFieldDecoder.decodeSighting(
+            switchBot("5400E4059838", "0000000000002903059838", companyId = 0x004C),
+            listOf(fleet),
+        )
+        assertEquals("24.5 °C", otherCompany.display("temperature"))
+
+        assertTrue(
+            SignatureFieldDecoder.decodeSighting(
+                ble(0x0969, "000000000000360302963700", fleet.id),
+                listOf(fleet),
+            ).isEmpty(),
+        )
+
+        val blankType = SignatureFieldDecoder.decodeSighting(
+            switchBot("000064", "0000000000002903059838"),
+            listOf(fleet),
+        )
+        assertTrue(blankType.none { it.id == "device" || it.id == "temperature" })
+        assertEquals("100 %", blankType.display("battery"))
+
+        val co2 = SignatureFieldDecoder.decodeSighting(
+            switchBot("350064", "000000000000000005983200000320"),
+            listOf(fleet),
+        )
+        assertEquals("Meter Pro CO2", co2.display("device"))
+        assertEquals("100 %", co2.display("battery"))
+        assertEquals("24.5 °C", co2.display("temperature"))
+        assertEquals("50 %", co2.display("humidity"))
+        assertEquals("800 ppm", co2.display("co2"))
+        assertTrue(
+            SignatureFieldDecoder.decodeSighting(
+                switchBot("350064", "000000000000000005983200000000"),
+                listOf(fleet),
+            ).none { it.id == "co2" },
+        )
+        assertTrue(
+            SignatureFieldDecoder.decodeSighting(
+                switchBot("350064", "000000000000000005983200002711"),
+                listOf(fleet),
+            ).none { it.id == "co2" },
+        )
+        assertEquals(
+            "10000 ppm",
+            SignatureFieldDecoder.decodeSighting(
+                switchBot("350064", "000000000000000005983200002710"),
+                listOf(fleet),
+            ).display("co2"),
+        )
+
+        val ownBattery = fleet.copy(
+            decode = fleet.decode!!.copy(
+                fields = fleet.decode!!.fields + DecodeField(
+                    id = "battery",
+                    label = "Battery",
+                    offset = 2,
+                    type = DecodeType.U8,
+                ),
+            ),
+        )
+        val kept = SignatureFieldDecoder.decodeSighting(switchBot("5400E4059838"), listOf(ownBattery))
+        assertEquals(1, kept.count { it.id == "battery" })
+        assertEquals("228", kept.display("battery"))
+    }
+
+    @Test
+    fun catalogSwitchBotCurtainContactAndMotionUseThePublishedBroadcast() {
+        val fleet = DefaultCatalog.fleets().single { it.id == "fleet-switchbot" }
+        val open = SignatureFieldDecoder.decodeSighting(switchBot("630040A4"), listOf(fleet))
+        assertEquals("Curtain", open.display("device"))
+        assertEquals("64 %", open.display("battery"))
+        assertEquals("36 %", open.display("position"))
+        assertEquals("yes", open.display("moving"))
+        assertTrue(open.none { it.live || it.id == "temperature" })
+
+        val shut = SignatureFieldDecoder.decodeSighting(switchBot("43006400"), listOf(fleet))
+        assertEquals("0 %", shut.display("position"))
+        assertEquals("no", shut.display("moving"))
+
+        val full = SignatureFieldDecoder.decodeSighting(switchBot("630064E4"), listOf(fleet))
+        assertEquals("100 %", full.display("position"))
+        assertEquals("yes", full.display("moving"))
+        assertTrue(SignatureFieldDecoder.decodeSighting(switchBot("63006465"), listOf(fleet)).none { it.id == "position" })
+        assertTrue(SignatureFieldDecoder.decodeSighting(switchBot("630064"), listOf(fleet)).none { it.id == "position" || it.id == "moving" })
+
+        val door = SignatureFieldDecoder.decodeSighting(switchBot("64405002"), listOf(fleet))
+        assertEquals("Contact Sensor", door.display("device"))
+        assertEquals("80 %", door.display("battery"))
+        assertEquals("yes", door.display("motion"))
+        assertEquals("open", door.display("contact"))
+        assertTrue(door.none { it.id == "position" || it.id == "temperature" || it.live })
+
+        val closed = SignatureFieldDecoder.decodeSighting(switchBot("44005000"), listOf(fleet))
+        assertEquals("no", closed.display("motion"))
+        assertEquals("closed", closed.display("contact"))
+        assertEquals(
+            "not closed",
+            SignatureFieldDecoder.decodeSighting(switchBot("64005004"), listOf(fleet)).display("contact"),
+        )
+        assertTrue(SignatureFieldDecoder.decodeSighting(switchBot("64005006"), listOf(fleet)).none { it.id == "contact" })
+
+        val pir = SignatureFieldDecoder.decodeSighting(switchBot("7340"), listOf(fleet))
+        assertEquals("Motion Sensor", pir.display("device"))
+        assertEquals("yes", pir.display("motion"))
+        assertTrue(pir.none { it.id == "contact" || it.id == "position" || it.id == "battery" })
+        assertEquals(
+            "no",
+            SignatureFieldDecoder.decodeSighting(switchBot("5300"), listOf(fleet)).display("motion"),
+        )
+        assertTrue(SignatureFieldDecoder.decodeSighting(switchBot("5400E4059838"), listOf(fleet)).none { it.id == "position" || it.id == "motion" || it.id == "contact" })
+    }
+
+    @Test
+    fun catalogTpmsServiceReadsThePublishedAdvertisement() {
+        val fleet = DefaultCatalog.fleets().single { it.id == "fleet-tpms-service" }
+        assertTrue(fleet.decode == null)
+        val rows = SignatureFieldDecoder.decodeSighting(bleService("1860", "800C015500", fleet.id), listOf(fleet))
+        assertEquals("200 kPa", rows.display("pressure"))
+        assertEquals(200.0, rows.number("pressure")!!, 0.0)
+        assertEquals("25 °C", rows.display("temperature"))
+        assertTrue(rows.none { it.live })
+        assertEquals(
+            "200.0625 kPa",
+            SignatureFieldDecoder.decodeSighting(bleService("1860", "810C015500", fleet.id), listOf(fleet)).display("pressure"),
+        )
+        val uncertain = SignatureFieldDecoder.decodeSighting(bleService("1860", "808C015500", fleet.id), listOf(fleet))
+        assertEquals("200 kPa", uncertain.display("pressure"))
+        assertTrue(uncertain.first { it.id == "pressure" }.note.isNotBlank())
+        val missingPressure = SignatureFieldDecoder.decodeSighting(bleService("1860", "FFFF003C00", fleet.id), listOf(fleet))
+        assertTrue(missingPressure.none { it.id == "pressure" })
+        assertEquals("0 °C", missingPressure.display("temperature"))
+        assertEquals(
+            "2047.875 kPa or higher",
+            SignatureFieldDecoder.decodeSighting(bleService("1860", "FF7F013C00", fleet.id), listOf(fleet)).display("pressure"),
+        )
+        val pressureOnly = SignatureFieldDecoder.decodeSighting(bleService("1860", "800C", fleet.id), listOf(fleet))
+        assertEquals("200 kPa", pressureOnly.display("pressure"))
+        assertTrue(pressureOnly.none { it.id == "temperature" })
+        assertTrue(SignatureFieldDecoder.decodeSighting(bleService("1860", "80", fleet.id), listOf(fleet)).isEmpty())
+        assertEquals(
+            "-60 °C or lower",
+            SignatureFieldDecoder.decodeSighting(bleService("1860", "800C010000", fleet.id), listOf(fleet)).display("temperature"),
+        )
+        assertEquals(
+            "150 °C or higher",
+            SignatureFieldDecoder.decodeSighting(bleService("1860", "800C01D200", fleet.id), listOf(fleet)).display("temperature"),
+        )
+        assertEquals(
+            "149 °C",
+            SignatureFieldDecoder.decodeSighting(bleService("1860", "800C01D100", fleet.id), listOf(fleet)).display("temperature"),
+        )
+        assertEquals(
+            "-59 °C",
+            SignatureFieldDecoder.decodeSighting(bleService("1860", "800C010100", fleet.id), listOf(fleet)).display("temperature"),
+        )
+        assertTrue(
+            SignatureFieldDecoder.decodeSighting(bleService("1860", "800C01FF00", fleet.id), listOf(fleet))
+                .none { it.id == "temperature" },
+        )
+        assertTrue(
+            SignatureFieldDecoder.decodeSighting(bleService("1860", "800C01D300", fleet.id), listOf(fleet))
+                .none { it.id == "temperature" },
+        )
+        val longUuid = SignatureFieldDecoder.decodeSighting(
+            bleService("00001860-0000-1000-8000-00805F9B34FB", "800C015500", fleet.id),
+            listOf(fleet),
+        )
+        assertEquals("200 kPa", longUuid.display("pressure"))
+        val goodyear = DefaultCatalog.fleets().single { it.id == "fleet-goodyear" }
+        assertTrue(
+            SignatureFieldDecoder.decodeSighting(
+                bleService("1860", "800C015500", goodyear.id),
+                listOf(goodyear),
+            ).isEmpty(),
+        )
+        val schrader = DefaultCatalog.fleets().single { it.id == "fleet-schrader" }
+        assertTrue(
+            SignatureFieldDecoder.decodeSighting(bleService("1860", "800C015500", schrader.id), listOf(schrader)).isEmpty(),
+        )
+    }
+
+    @Test
+    fun catalogTpmsServiceShowsThePublishedWheel() {
+        val fleet = DefaultCatalog.fleets().single { it.id == "fleet-tpms-service" }
+        fun frame(middle: String, indicators: String = "00") =
+            bleService("1860", "800C0155$indicators$middle" + "00000000" + "00000000", fleet.id)
+        val axle1 = SignatureFieldDecoder.decodeSighting(frame("1207"), listOf(fleet))
+        assertEquals("200 kPa", axle1.display("pressure"))
+        assertEquals("25 °C", axle1.display("temperature"))
+        assertEquals("Axle 1 outer left", axle1.display("wheel"))
+        assertEquals(7.0, axle1.number("wheel")!!, 0.0)
+        assertEquals("Wheel", axle1.first { it.id == "wheel" }.label)
+        assertTrue(axle1.none { it.live })
+        assertTrue(SignatureFieldDecoder.liveChips(frame("1207"), listOf(fleet)).isEmpty())
+        assertEquals("Center front", SignatureFieldDecoder.decodeSighting(frame("1201"), listOf(fleet)).display("wheel"))
+        assertEquals("Center rear", SignatureFieldDecoder.decodeSighting(frame("1202"), listOf(fleet)).display("wheel"))
+        assertEquals("Spare tire 1", SignatureFieldDecoder.decodeSighting(frame("1203"), listOf(fleet)).display("wheel"))
+        assertEquals("Spare tire 4", SignatureFieldDecoder.decodeSighting(frame("1206"), listOf(fleet)).display("wheel"))
+        assertEquals(
+            "Axle 1 inner left or single tire on left",
+            SignatureFieldDecoder.decodeSighting(frame("1208"), listOf(fleet)).display("wheel"),
+        )
+        assertEquals(
+            "Axle 1 inner right or single tire on right",
+            SignatureFieldDecoder.decodeSighting(frame("1209"), listOf(fleet)).display("wheel"),
+        )
+        assertEquals("Axle 1 outer right", SignatureFieldDecoder.decodeSighting(frame("120A"), listOf(fleet)).display("wheel"))
+        assertEquals("Axle 2 outer left", SignatureFieldDecoder.decodeSighting(frame("120B"), listOf(fleet)).display("wheel"))
+        assertEquals("Axle 4 outer left", SignatureFieldDecoder.decodeSighting(frame("1213"), listOf(fleet)).display("wheel"))
+        assertEquals("Axle 4 outer right", SignatureFieldDecoder.decodeSighting(frame("1216"), listOf(fleet)).display("wheel"))
+        assertEquals("Axle 6 outer right", SignatureFieldDecoder.decodeSighting(frame("121E"), listOf(fleet)).display("wheel"))
+        assertTrue(SignatureFieldDecoder.decodeSighting(frame("1200"), listOf(fleet)).none { it.id == "wheel" })
+        assertTrue(SignatureFieldDecoder.decodeSighting(frame("121F"), listOf(fleet)).none { it.id == "wheel" })
+        assertTrue(SignatureFieldDecoder.decodeSighting(frame("12FF"), listOf(fleet)).none { it.id == "wheel" })
+        assertEquals(
+            "Center front",
+            SignatureFieldDecoder.decodeSighting(frame("12001201"), listOf(fleet)).display("wheel"),
+        )
+        val withAccuracy = SignatureFieldDecoder.decodeSighting(frame("1102120A"), listOf(fleet))
+        assertEquals("Axle 1 outer right", withAccuracy.display("wheel"))
+        assertTrue(withAccuracy.none { it.id != "pressure" && it.id != "temperature" && it.id != "wheel" })
+        assertEquals(
+            "Axle 1 outer left",
+            SignatureFieldDecoder.decodeSighting(frame("25AABB1207"), listOf(fleet)).display("wheel"),
+        )
+        assertEquals(
+            "Axle 1 outer left",
+            SignatureFieldDecoder.decodeSighting(frame("1207", indicators = "8000"), listOf(fleet)).display("wheel"),
+        )
+        assertTrue(SignatureFieldDecoder.decodeSighting(frame("220700"), listOf(fleet)).none { it.id == "wheel" })
+        assertTrue(SignatureFieldDecoder.decodeSighting(frame("32AA"), listOf(fleet)).none { it.id == "wheel" })
+        val seqLooksLikeWheel = SignatureFieldDecoder.decodeSighting(
+            bleService("1860", "800C015500" + "12070000" + "00000000", fleet.id),
+            listOf(fleet),
+        )
+        assertEquals("200 kPa", seqLooksLikeWheel.display("pressure"))
+        assertTrue(seqLooksLikeWheel.none { it.id == "wheel" })
+        assertTrue(
+            SignatureFieldDecoder.decodeSighting(bleService("1860", "800C015580" + "80000000" + "00000000", fleet.id), listOf(fleet))
+                .none { it.id == "wheel" },
+        )
+        assertTrue(SignatureFieldDecoder.decodeSighting(bleService("1860", "800C015500", fleet.id), listOf(fleet)).none { it.id == "wheel" })
+        val schrader = DefaultCatalog.fleets().single { it.id == "fleet-schrader" }
+        assertTrue(
+            SignatureFieldDecoder.decodeSighting(bleService("1860", "800C0155001207" + "00000000" + "00000000", schrader.id), listOf(schrader))
+                .isEmpty(),
+        )
+    }
+
+    @Test
+    fun catalogAranetLongFrameShowsReadings() {
+        val fleet = DefaultCatalog.fleets().single { it.id == "fleet-aranet" }
+        val rows = SignatureFieldDecoder.decodeSighting(
+            ble(0x0702, "210e0401000c0f01ac04e301be272b5c022c011b019e", fleet.id),
+            listOf(fleet),
+        )
+        assertEquals("1196 ppm", rows.display("co2"))
+        assertEquals("24.15 °C", rows.display("temperature"))
+        assertEquals("1017.4 hPa", rows.display("pressure"))
+        assertEquals("43 %", rows.display("humidity"))
+        assertEquals("92 %", rows.display("battery"))
+        val other = SignatureFieldDecoder.decodeSighting(
+            ble(0x0702, "f1000000000000000000000000000000", fleet.id),
+            listOf(fleet),
+        )
+        assertTrue(other.isEmpty())
+    }
+
+    @Test
+    fun catalogHearingAidSideAndFit() {
+        val fleet = DefaultCatalog.fleets().single { it.id == "fleet-hearing-aid" }
+        val right = SignatureFieldDecoder.decodeSighting(
+            bleService("FDF0", "0103AABBCCDD", fleet.id),
+            listOf(fleet),
+        )
+        assertEquals("Right", right.display("side"))
+        assertEquals("Pair", right.display("fit"))
+        assertEquals(2, right.size)
+        val left = SignatureFieldDecoder.decodeSighting(
+            bleService("FDF0", "0102AABBCCDD", fleet.id),
+            listOf(fleet),
+        )
+        assertEquals("Left", left.display("side"))
+        assertEquals("Pair", left.display("fit"))
+        val single = SignatureFieldDecoder.decodeSighting(
+            bleService("FDF0", "0100AABBCCDD", fleet.id),
+            listOf(fleet),
+        )
+        assertEquals("Left", single.display("side"))
+        assertEquals("Single aid", single.display("fit"))
+        assertTrue(
+            SignatureFieldDecoder.decodeSighting(
+                bleService("FDF0", "0203AABBCCDD", fleet.id),
+                listOf(fleet),
+            ).isEmpty(),
+        )
+        assertTrue(
+            SignatureFieldDecoder.decodeSighting(
+                bleService("FDF0", "01", fleet.id),
+                listOf(fleet),
+            ).isEmpty(),
+        )
+    }
+
+    @Test
+    fun catalogAirthingsSerialIsTheAdvertisement() {
+        val fleet = DefaultCatalog.fleets().single { it.id == "fleet-airthings" }
+        val rows = SignatureFieldDecoder.decodeSighting(ble(0x0334, "78563412", fleet.id), listOf(fleet))
+        assertEquals("305419896", rows.display("serial"))
+        assertTrue(SignatureFieldDecoder.decodeSighting(ble(0x0334, "7856", fleet.id), listOf(fleet)).isEmpty())
+    }
+
+    @Test
+    fun aRevisedPackCannotReuseAnEarlierReadingWithDifferentUnits() {
+        val field = DecodeField(id = "n", label = "Original", offset = 0, type = DecodeType.U8)
+        val decode = FleetDecode(source = DecodeSource.MANUFACTURER_DATA, fields = listOf(field))
+        val fleet = Fleet(id = "local-meter", name = "Meter", decode = decode)
+        val device = ble(1, "0A", fleet.id)
+        val before = SignatureFieldDecoder.decodeSighting(device, listOf(fleet)).single()
+        val revised = fleet.copy(name = "New meter", decode = decode.copy(
+            fields = listOf(field.copy(label = "Voltage", scale = 0.5, unit = "V")),
+        ))
+        val after = SignatureFieldDecoder.decodeSighting(device, listOf(revised)).single()
+        assertEquals(10.0, before.number!!, 0.0)
+        assertEquals(5.0, after.number!!, 0.0)
+        assertEquals("Voltage", after.label)
+        assertEquals("New meter", after.fleetName)
+    }
+
+    @Test
+    fun rotatingPayloadsStayBoundedAndARepeatKeepsTheParse() {
+        val fleet = Fleet(
+            id = "fleet-decode-cache",
+            name = "Cache",
+            decode = FleetDecode(
+                source = DecodeSource.MANUFACTURER_DATA,
+                fields = listOf(
+                    DecodeField(
+                        id = "n",
+                        label = "N",
+                        offset = 0,
+                        type = DecodeType.U16,
+                        endian = DecodeEndian.BE,
+                    ),
+                ),
+            ),
+        )
+        fun row(i: Int) = SignatureFieldDecoder.decodeSighting(
+            ble(1, "%04X".format(i), fleet.id),
+            listOf(fleet),
+        ).single()
+
+        val kept = row(0)
+        assertEquals("0", kept.display)
+        assertSame(kept, row(0))
+
+        var recent = kept
+        for (i in 1..SignatureFieldDecoder.DECODE_CACHE_MAX) {
+            val parsed = row(i)
+            assertEquals(i.toString(), parsed.display)
+            if (i == SignatureFieldDecoder.DECODE_CACHE_MAX) recent = parsed
+        }
+        assertEquals(SignatureFieldDecoder.DECODE_CACHE_MAX, SignatureFieldDecoder.decodeCacheSize())
+
+        val newest = row(SignatureFieldDecoder.DECODE_CACHE_MAX + 1)
+        assertEquals((SignatureFieldDecoder.DECODE_CACHE_MAX + 1).toString(), newest.display)
+        assertEquals(SignatureFieldDecoder.DECODE_CACHE_MAX, SignatureFieldDecoder.decodeCacheSize())
+
+        val again = row(0)
+        assertEquals("0", again.display)
+        assertNotSame(kept, again)
+        assertSame(recent, row(SignatureFieldDecoder.DECODE_CACHE_MAX))
     }
 
     private fun List<DecodedFieldValue>.display(id: String): String =
@@ -933,6 +1512,16 @@ class SignatureFieldDecoderTest {
         presence = emptyList(),
         facts = RadioFacts(vendorIes = listOf(VendorIeRecord("FA:0B:BC", 0x0D, dataHex))),
     )
+
+    private fun switchBot(serviceHex: String, mfgHex: String? = null, companyId: Int = 0x0969): Sighting {
+        val row = bleService("FD3D", serviceHex, "fleet-switchbot")
+        if (mfgHex == null) return row
+        return row.copy(
+            manufacturerId = companyId,
+            manufacturerDataHex = mfgHex,
+            facts = row.facts.copy(mfgRecords = listOf(MfgRecord(companyId, mfgHex))),
+        )
+    }
 
     private fun bleService(uuid: String, dataHex: String, fleetId: String) = Sighting(
         key = "BLE:AA:BB:CC:DD:EE:01",

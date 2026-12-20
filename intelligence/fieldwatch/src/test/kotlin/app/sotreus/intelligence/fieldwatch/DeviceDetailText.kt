@@ -25,6 +25,7 @@ internal object DeviceDetailText {
             out.append('\n').append("## ").append(title).append('\n')
         }
 
+        AdvertisedRead.detailFields(device, demo).forEach { line(it.label, it.value) }
         out.append(device.listTitle(signatureNames)).append('\n')
         line("MAC", if (demo) MacUtil.screenMac(device.mac, true) else device.mac)
         out.append(guess.headline).append('\n').append(guess.because).append('\n')
@@ -34,7 +35,7 @@ internal object DeviceDetailText {
         }
         if (device.kind == RadioKind.WIFI) {
             facts.security?.let { line("Security", DeviceExplain.wifiSecurityExplain(it)) }
-            facts.interworking?.lines(demo)?.takeIf { it.isNotEmpty() }?.let { rows ->
+            RadioFacts.claims(device.name, demo, facts).takeIf { it.isNotEmpty() }?.let { rows ->
                 section("What the access point says about itself")
                 out.append("The access point sets these. They are not checked.\n")
                 rows.forEach { (label, value) -> line(label, value) }
@@ -110,7 +111,7 @@ internal object DeviceDetailText {
         device.serviceUuids.forEach { uuid -> line("Service", DeviceExplain.uuidGloss(uuid)?.let { "$uuid  ·  $it" } ?: uuid) }
         facts.serviceData.forEach { sd ->
             if (!ExposureNotification.matches(sd.uuid)) {
-                AdvPayloadDecoder.decodeService(sd).forEach { field -> line(field.label, field.value) }
+                AdvPayloadDecoder.decodeService(sd, demo).forEach { field -> line(field.label, field.value) }
             }
             if (SmartTag.isService(sd.uuid)) {
                 SmartTag.parse(sd.dataHex)?.let { tag ->
@@ -128,7 +129,7 @@ internal object DeviceDetailText {
             device.manufacturerId?.let { listOf(MfgRecord(it, device.manufacturerDataHex)) } ?: emptyList()
         }
         mfg.forEach { rec ->
-            AdvPayloadDecoder.decodeManufacturer(rec).forEach { field -> line(field.label, field.value) }
+            AdvPayloadDecoder.decodeManufacturer(rec, demo).forEach { field -> line(field.label, field.value) }
             if (rec.dataHex.isNotBlank()) {
                 line("Raw payload (${rec.dataHex.length / 2} bytes)", if (demo) maskedRawBytes(rec.dataHex, false) else rec.dataHex.hexSpaced())
             }

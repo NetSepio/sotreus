@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "language": "Latviešu",
   "languageTag": "lv",
-  "writtenFor": "1.3.2",
+  "writtenFor": "1.3.3",
   "strings": {
     "nav_now": "Tagad",
     "nav_settings": "Iestatījumi",
@@ -23,6 +23,7 @@
     "family_adj_audio": "Skaņa",
     "family_adj_other": "Citi",
     "entity_wifi_ap": "Wi-Fi piekļuves punkts",
+    "confidence_high": "Augsta",
     "confidence_medium": "mērens",
     "confidence_low": "Zema",
     "label_mine": "Mans",
@@ -34,6 +35,8 @@
     "now": "Tagad",
     "export_title": "Eksports",
     "route_recenter": "Centrēt",
+    "route_view_close": "Tuvplāns",
+    "route_view_whole": "Viss ceļš",
     "heat_weak": "Vājš",
     "heat_strong": "Stiprs",
     "export_format_atak": "ATAK pakotne",
@@ -50,6 +53,7 @@
     "ctx_kv_rid_emergency": "Ārkārtas",
     "ctx_kv_rid_auth": "Autentifikācija",
     "ctx_kv_signal": "Signāls",
+    "ctx_kv_address": "Radio adrese",
     "ctx_kv_last_heard": "Dzirdēts pēdējoreiz",
     "ctx_clear_confirm": "Dzēst",
     "ctx_scene_live": "Tiešraide",
@@ -81,6 +85,7 @@
     "meta_vendor": "Ražotājs",
     "meta_service_data": "Pakalpojuma dati",
     "meta_connectable": "Savienojams",
+    "meta_standard": "Standarta",
     "meta_yes": "Jā",
     "meta_no": "Nē",
     "entity_notes": "Piezīmes",
@@ -157,6 +162,7 @@
     "perm_not_now": "Ne tagad",
     "perm_granted": "piešķirts",
     "perm_continue": "Turpināt",
+    "about_strength_kicker": "Signāla stiprums",
     "place_rename": "Pārdēvēt",
     "places_title": "Vietas",
     "places_kicker": "Vietas",
@@ -213,6 +219,7 @@
     "signatures_export": "Eksportēt parakstus",
     "field_low": "Zema",
     "field_medium": "mērens",
+    "field_high": "Augsta",
     "field_cameras_title": "Zināmās kameras"
   }
 }
