@@ -139,20 +139,27 @@ keyPassword=REPLACE
 ./gradlew :app:bundleGenericRelease :app:assembleGenericRelease :app:assembleSolanaMobileRelease
 ```
 
-Bump `versionCode` and `versionName` in `app/build.gradle.kts` before each store upload, and add
-the release to [`CHANGELOG.md`](CHANGELOG.md).
+To release, merge these two changes into `main` together:
 
-Pushing a `v*` tag runs `.github/workflows/release.yml` and publishes
+1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`.
+2. In [`CHANGELOG.md`](CHANGELOG.md), rename `## Unreleased` to the version and date, such as
+   `## 1.4.0 — 2027-01-15`.
+
+`.github/workflows/tag-release.yml` then tags the commit `v<version>` and starts the release. It does
+nothing while the notes are still under Unreleased, the heading has no date, or the tag exists. To
+tag by hand instead:
+
+```bash
+git tag -a v1.4.0 -m "Sotreus 1.4.0" && git push origin v1.4.0
+```
+
+A `v*` tag runs `.github/workflows/release.yml` and publishes
 `Sotreus-<version>-generic.apk`, `Sotreus-<version>-solana-mobile.apk`, and
-`Sotreus-<version>-generic.aab`. A manual run publishes a prerelease tagged `ci-<short sha>`.
+`Sotreus-<version>-generic.aab`. A manual run on a branch publishes a prerelease tagged `ci-<short sha>`.
 Add Actions secrets `GENERIC_KEYSTORE_BASE64`, `GENERIC_STORE_PASSWORD`, `GENERIC_KEY_ALIAS`,
 `GENERIC_KEY_PASSWORD`, `SOLANA_MOBILE_KEYSTORE_BASE64`, `SOLANA_MOBILE_STORE_PASSWORD`,
 `SOLANA_MOBILE_KEY_ALIAS`, and `SOLANA_MOBILE_KEY_PASSWORD`. Encode a keystore with
 `base64 -i signing/sotreus-generic.jks | tr -d '\n'`.
-
-```bash
-git tag -a v1.1.1 -m "Sotreus 1.1.1" && git push origin v1.1.1
-```
 
 Which auth and settings screens appear is decided **at runtime by the device**: Solana Mobile
 hardware (Saga, Seeker) gets the wallet and Proofs screens; every other device gets the local

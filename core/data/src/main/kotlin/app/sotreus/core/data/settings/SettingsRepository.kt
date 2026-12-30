@@ -105,6 +105,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         val walletPackage = stringPreferencesKey("wallet_package")
         val legacyWalletAuthToken = stringPreferencesKey("wallet_auth_token_wrapped")
         val notificationsAsked = booleanPreferencesKey("notifications_asked")
+        val sosSetup = stringPreferencesKey("sos_setup")
+        val sosRun = stringPreferencesKey("sos_run")
     }
 
     private val store get() = context.settingsStore
@@ -336,6 +338,12 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
     /** The optional session-notice permission is asked for once, in context, never again. */
     suspend fun notificationsAsked(): Boolean = store.data.first()[Keys.notificationsAsked] ?: false
     suspend fun setNotificationsAsked() { store.edit { it[Keys.notificationsAsked] = true } }
+
+    // The SOS (HANDOFF_V3_MESH.md §6): who receives it and the note, and the one that is on. Erase clears both.
+    val sosSetupJson: Flow<String?> = store.data.map { it[Keys.sosSetup] }
+    suspend fun setSosSetupJson(v: String?) { store.edit { if (v == null) it.remove(Keys.sosSetup) else it[Keys.sosSetup] = v } }
+    suspend fun sosRunJson(): String? = store.data.first()[Keys.sosRun]
+    suspend fun setSosRunJson(v: String?) { store.edit { if (v == null) it.remove(Keys.sosRun) else it[Keys.sosRun] = v } }
 
     private inline fun <reified E : Enum<E>> String?.enumOr(default: E): E =
         this?.let { name -> enumValues<E>().firstOrNull { it.name == name } } ?: default

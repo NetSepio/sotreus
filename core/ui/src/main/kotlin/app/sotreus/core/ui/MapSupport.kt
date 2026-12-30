@@ -15,12 +15,20 @@ import org.maplibre.android.maps.Style
 import app.sotreus.core.model.MapBackground
 import app.sotreus.core.model.MapStyles
 
-/** A MapView that follows the screen's lifecycle and is destroyed with the composable. */
+/**
+ * A MapView that follows the screen's lifecycle and is destroyed with the composable.
+ *
+ * The lifecycle can change while the map stays on screen: opening the screen that is already open (its tab, tapped
+ * again) keeps the composition but gives it a new back stack entry. The map is then only stopped and started again. A
+ * destroyed MapView has no Vulkan backend left, so starting it again crashes on its next frame.
+ */
 @Composable
 internal fun rememberLifecycleMapView(): MapView {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val view = remember { MapLibre.getInstance(context); MapView(context).apply { onCreate(null) } }
+    // Declared first, so it is disposed last: the map is always stopped before it is destroyed.
+    DisposableEffect(view) { onDispose { view.onDestroy() } }
     DisposableEffect(view, lifecycle) {
         val observer = LifecycleEventObserver { _, event -> when (event) {
             Lifecycle.Event.ON_START -> view.onStart()
@@ -29,10 +37,9 @@ internal fun rememberLifecycleMapView(): MapView {
             Lifecycle.Event.ON_STOP -> view.onStop()
             else -> Unit
         } }
+        // Brings the map up to the lifecycle's current state, then follows it.
         lifecycle.addObserver(observer)
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) view.onStart()
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) view.onResume()
-        onDispose { lifecycle.removeObserver(observer); view.onPause(); view.onStop(); view.onDestroy() }
+        onDispose { lifecycle.removeObserver(observer); view.onPause(); view.onStop() }
     }
     return view
 }

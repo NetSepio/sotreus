@@ -29,6 +29,9 @@ import app.sotreus.core.navigation.MeshNodeRoute
 import app.sotreus.core.navigation.MeshPositionMapRoute
 import app.sotreus.core.navigation.MeshRoute
 import app.sotreus.core.navigation.MeshSettingsRoute
+import app.sotreus.core.navigation.NowRoute
+import app.sotreus.core.navigation.SosRoute
+import app.sotreus.core.navigation.SosSetupRoute
 import app.sotreus.core.navigation.SotreusNavigator
 import app.sotreus.core.ui.BackTopBar
 import app.sotreus.core.ui.MonoLabel
@@ -49,13 +52,21 @@ fun NavGraphBuilder.meshGraph(nav: SotreusNavigator) {
             onNode = { nav.navigate(MeshNodeRoute(it)) },
             onSettings = { nav.navigate(MeshSettingsRoute) },
             onPickPosition = { nav.navigate(MeshPositionMapRoute) },
+            onNow = { nav.tab(NowRoute) },
+            onSos = { nav.navigate(SosRoute) },
+            onSosSetup = { nav.navigate(SosSetupRoute) },
         )
     }
     composable<MeshConversationRoute> { ConversationScreen(onBack = nav::back, onNode = { nav.navigate(MeshNodeRoute(it)) }) }
     composable<MeshNodeRoute> { NodeScreen(onBack = nav::back, onMessage = { nav.navigate(MeshConversationRoute(it)) }) }
     composable<MeshSettingsRoute> {
-        MeshSettingsScreen(onBack = nav::back, onChannels = { nav.navigate(MeshChannelsRoute) }, onPickPosition = { nav.navigate(MeshPositionMapRoute) })
+        MeshSettingsScreen(
+            onBack = nav::back, onChannels = { nav.navigate(MeshChannelsRoute) }, onPickPosition = { nav.navigate(MeshPositionMapRoute) },
+            onSos = { nav.navigate(SosRoute) },
+        )
     }
+    composable<SosRoute> { SosScreen(onBack = nav::back, onSetUp = { nav.navigate(SosSetupRoute) }, onMeshSettings = { nav.navigate(MeshSettingsRoute) }) }
+    composable<SosSetupRoute> { SosSetupScreen(onBack = nav::back) }
     composable<MeshChannelsRoute> { ChannelsScreen(onBack = nav::back) }
     composable<MeshPositionMapRoute> { MeshPositionMapScreen(onBack = nav::back) }
 }

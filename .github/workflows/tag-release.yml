@@ -1,0 +1,118 @@
+name: Tag release on merge
+
+# Merging a version bump into main releases it. When app/build.gradle.kts carries a versionName that
+# has no tag yet, and CHANGELOG.md has a dated section for it ("## 1.4.0 — 2027-01-15"), this tags the
+# commit v<version> and starts release.yml on that tag, which builds and publishes as for a tag
+# pushed by hand.
+#
+# It starts release.yml itself because a tag pushed with the workflow's own GITHUB_TOKEN does not
+# trigger other workflows (GitHub's rule against loops). workflow_dispatch is the exception.
+#
+# Nothing is released when:
+#   - the tag already exists: the merge did not change the version, or someone tagged it by hand; or
+#   - the version's changes are still under "## Unreleased", or its heading has no date yet.
+# A version that CHANGELOG.md does not mention at all fails, as release.yml would.
+on:
+  push:
+    branches: [main]
+    paths:
+      - app/build.gradle.kts
+      - CHANGELOG.md
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: tag-release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Tag and start the release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Every tag, so an existing one is seen.
+          fetch-depth: 0
+
+      - name: Decide whether this merge is a release
+        id: decide
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          if [ -z "$version" ]; then
+            echo "::error::No versionName in app/build.gradle.kts."
+            exit 1
+          fi
+          tag="v$version"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+          # Asked of the remote as well as the checkout: a tag pushed by hand a moment after the
+          # merge is not in the checkout yet.
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null \
+             || [ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then
+            echo "$tag already exists; nothing to release."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # The whole version, not a longer one that starts the same (1.4.0 and 1.4.0-rc1).
+          heading="$(awk -v v="$version" '$1 == "##" && $2 == v { print; exit }' CHANGELOG.md)"
+          if [ -z "$heading" ]; then
+            if grep -q '^## Unreleased' CHANGELOG.md; then
+              echo "::notice::The changes for $version are still under Unreleased; not tagging."
+              echo "release=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::error::versionName is $version but CHANGELOG.md has no '## $version' section."
+            exit 1
+          fi
+          if ! printf '%s\n' "$heading" | grep -Eq '[0-9]{4}-[0-9]{2}-[0-9]{2}'; then
+            echo "::notice::'$heading' has no date yet; not tagging."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "Releasing $tag from ${GITHUB_SHA::7}: $heading"
+          echo "release=true" >> "$GITHUB_OUTPUT"
+
+      - name: Tag the merge commit
+        id: tag
+        if: steps.decide.outputs.release == 'true'
+        env:
+          TAG: ${{ steps.decide.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git tag -a "$TAG" -m "Sotreus ${TAG#v}" "$GITHUB_SHA"
+          if git push origin "refs/tags/$TAG"; then
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # The push can lose a race with someone tagging the same merge by hand. Their push already
+          # started release.yml, so if the tag is on this commit there is nothing left to do. On any
+          # other commit it is a real conflict and fails.
+          remote="$(git ls-remote origin "refs/tags/$TAG^{}" "refs/tags/$TAG" \
+                    | awk 'NR==1 || /\^\{\}$/ {sha=$1} END {print sha}')"
+          if [ "$remote" = "$GITHUB_SHA" ]; then
+            echo "::notice::$TAG was pushed by hand on this commit a moment earlier; its push started the release."
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "::error::$TAG already exists on ${remote:-an unknown commit}, not on this merge (${GITHUB_SHA::7})."
+          exit 1
+
+      - name: Start the release build
+        # Only for a tag this workflow pushed: a tag pushed by hand starts release.yml itself.
+        if: steps.decide.outputs.release == 'true' && steps.tag.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.decide.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG"
+          echo "Started release.yml on $TAG."

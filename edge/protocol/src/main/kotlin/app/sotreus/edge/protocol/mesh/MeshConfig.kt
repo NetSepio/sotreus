@@ -39,6 +39,21 @@ data class MeshChannel(
     val defaultKey: Boolean get() = psk == "default"
     val noKey: Boolean get() = psk == "none"
 
+    /**
+     * Anyone can read this channel: Meshtastic's default key, no key, or one of the simple keys
+     * everyone knows (`simpleN`, or the same key written as a single byte).
+     */
+    val isPublic: Boolean get() = defaultKey || noKey || psk.startsWith("simple") ||
+        (psk.startsWith("base64:") && psk.removePrefix("base64:").trimEnd('=').length <= 2)
+
+    /**
+     * Names this channel by its name and key without holding the key, so a saved choice can tell when
+     * its slot now holds another channel (channels move, or are replaced by an imported link).
+     */
+    fun tag(preset: String?, index: Int): String =
+        java.security.MessageDigest.getInstance("SHA-256").digest("sotreus-channel\n${displayName(index, preset)}\n$psk".encodeToByteArray())
+            .take(8).joinToString("") { "%02x".format(it) }
+
     /** An empty name on the primary channel means the preset name (`LongFast`). */
     fun displayName(index: Int, preset: String?): String =
         name.ifBlank { if (index == 0) MeshNames.channelForPreset(preset) else "Channel $index" }
@@ -77,6 +92,10 @@ data class MeshConfig(
     val canned: List<String>,
     val mqttEnabled: Boolean,
     val raw: JsonObject,
+    /** The frequency slot, from 1; 0 lets the Edge work it out from the main channel's name ([MeshSlots]). */
+    val slot: Int = 0,
+    /** One exact frequency set outside the app: slots have no effect then. */
+    val overrideMhz: Double? = null,
 ) {
     val regionSet: Boolean get() = region != "UNSET" && region.isNotBlank()
 
@@ -112,6 +131,8 @@ data class MeshConfig(
                 canned = mesh.arr("canned").orEmpty().mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content },
                 mqttEnabled = mesh.obj("mqtt")?.bool("enabled") == true,
                 raw = mesh,
+                slot = mesh.int("channel_num")?.coerceAtLeast(0) ?: 0,
+                overrideMhz = mesh.obj("lora")?.double("override_freq_mhz")?.takeIf { it > 0 },
             )
         }
     }
@@ -163,7 +184,7 @@ object MeshNames {
         else part.lowercase().replaceFirstChar { it.uppercase() }
     }
 
-    /** The primary channel's name when blank: `LONG_FAST` → `LongFast`. */
+    /** The primary channel's name when blank: `LONG_FAST` → `LongFast`. Meshtastic shortens one of them. */
     fun channelForPreset(preset: String?): String =
-        (preset ?: "LONG_FAST").split('_').joinToString("") { it.lowercase().replaceFirstChar { c -> c.uppercase() } }
+        if (preset == "LONG_MODERATE") "LongMod" else (preset ?: "LONG_FAST").split('_').joinToString("") { it.lowercase().replaceFirstChar { c -> c.uppercase() } }
 }

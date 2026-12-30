@@ -2,9 +2,12 @@ package app.sotreus.feature.mesh
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.sotreus.core.data.field.OfflineMapRepository
 import app.sotreus.core.data.edge.EdgeHub
+import app.sotreus.core.data.edge.EdgeRepository
 import app.sotreus.core.data.mesh.MeshHub
 import app.sotreus.core.data.mesh.MeshLive
+import app.sotreus.core.data.mesh.sos.SosHub
 import app.sotreus.core.data.pipeline.PhoneLocation
 import app.sotreus.core.data.settings.SettingsRepository
 import app.sotreus.core.database.dao.MeshConversationRow
@@ -12,7 +15,10 @@ import app.sotreus.core.database.dao.MeshDao
 import app.sotreus.core.database.entity.MeshNodeEntity
 import app.sotreus.core.database.entity.MeshWaypointEntity
 import app.sotreus.core.model.MapBackground
+import app.sotreus.core.model.SensingSource
+import app.sotreus.core.ui.SosEntryState
 import app.sotreus.edge.link.EdgeLinkState
+import app.sotreus.edge.protocol.EdgeMode
 import app.sotreus.edge.protocol.mesh.MeshPositionMode
 import app.sotreus.sensing.LocationSource
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -52,6 +58,11 @@ internal data class MeshUi(
     val message: String? = null,
     /** A stationary Edge's set position (lat, lon, ± m): the natural mesh position for it. */
     val edgePosition: Triple<Double, Double, Float>? = null,
+    /** The Edge is the sensor, not this phone's radios. */
+    val edgeSource: Boolean = true,
+    /** The Edge can switch between Awareness and Mesh (`caps.meshtastic_mode`). */
+    val canSwitchMode: Boolean = false,
+    val sos: SosEntryState = SosEntryState.SET_UP,
 ) {
     val nodesByNum: Map<Long, MeshNodeEntity> get() = data.nodes.associateBy { it.num }
 
@@ -64,9 +75,12 @@ internal data class MeshUi(
 internal class MeshViewModel @Inject constructor(
     private val mesh: MeshHub,
     private val dao: MeshDao,
-    private val edge: EdgeHub,
+    edge: EdgeHub,
+    private val edgeRepo: EdgeRepository,
+    private val sosHub: SosHub,
     location: PhoneLocation,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
+    private val offline: OfflineMapRepository,
 ) : ViewModel() {
     private val message = MutableStateFlow<String?>(null)
     private val tick = flow { while (true) { emit(System.currentTimeMillis()); delay(TICK_MS) } }
@@ -78,16 +92,30 @@ internal class MeshViewModel @Inject constructor(
     }
 
     val state: StateFlow<MeshUi> = combine(
-        combine(mesh.state, edge.state.map { it.link to it.device?.stationaryPosition() }.distinctUntilChanged(), ::Pair),
-        data, location.latest, settings.settings.map { it.mapBackground }.distinctUntilChanged(),
-        combine(tick, message, ::Pair),
-    ) { (live, edgeState), d, phone, bg, (now, msg) ->
-        MeshUi(live, edgeState.first, d, phone, bg, now, msg, edgeState.second)
+        combine(mesh.state, edge.state.map { Triple(it.link, it.device?.stationaryPosition(), it.info?.caps?.meshtasticMode == true) }.distinctUntilChanged(), ::Pair),
+        data, location.latest, combine(offline.background(settings.settings), settings.settings.map { it.sensingSource == SensingSource.EDGE }.distinctUntilChanged(), ::Pair),
+        combine(tick, message, combine(sosHub.state, sosHub.setup, ::sosEntry), ::Triple),
+    ) { (live, edgeState), d, phone, (bg, edgeSource), (now, msg, sos) ->
+        MeshUi(live, edgeState.first, d, phone, bg, now, msg, edgeState.second, edgeSource, edgeState.third, sos)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MeshUi())
 
     fun refresh() = viewModelScope.launch { mesh.refresh() }
 
     fun clearMessage() { message.value = null }
+
+    /** The owner asked for streets on the map: online street maps, for every map (Field tools). */
+    fun turnOnStreets() = viewModelScope.launch { settings.setMapBackground(MapBackground.ONLINE) }
+
+    /** Awareness | Mesh, confirmed by the owner. The Edge restarts into it, and the first tab follows. */
+    fun setMeshMode(on: Boolean) = viewModelScope.launch {
+        edgeRepo.setMode(if (on) EdgeMode.MESH else EdgeMode.AWARENESS).onFailure { message.value = it.message }
+    }
+
+    /** The SOS button was held: its countdown starts, or it says at once why it cannot be sent. */
+    fun beginSos() = sosHub.begin()
+
+    /** The owner's explicit switch to this phone's radios, then [done]. */
+    fun usePhoneRadios(done: () -> Unit) = viewModelScope.launch { edgeRepo.usePhoneRadios(); done() }
 
     fun dismissRegionNote() = mesh.dismissRegionNote()
 

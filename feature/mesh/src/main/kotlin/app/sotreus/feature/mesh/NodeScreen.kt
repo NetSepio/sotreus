@@ -22,6 +22,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import app.sotreus.core.data.field.OfflineMapRepository
 import app.sotreus.core.data.mesh.MeshHub
 import app.sotreus.core.data.mesh.MeshLive
 import app.sotreus.core.data.mesh.MeshRows
@@ -86,6 +87,7 @@ internal class NodeViewModel @Inject constructor(
     dao: MeshDao,
     location: PhoneLocation,
     settings: SettingsRepository,
+    offline: OfflineMapRepository,
     edge: app.sotreus.core.data.edge.EdgeHub,
 ) : ViewModel() {
     val num: Long = handle.toRoute<MeshNodeRoute>().num
@@ -95,7 +97,7 @@ internal class NodeViewModel @Inject constructor(
         mesh.state,
         mesh.state.map { it.deviceId }.distinctUntilChanged().flatMapLatest { id -> if (id == null) flowOf(emptyList()) else dao.observeNodes(id) },
         location.latest,
-        settings.settings.map { it.mapBackground }.distinctUntilChanged(),
+        offline.background(settings.settings),
         combine(message, edge.state.map { it.info?.caps?.meshNodeRemove == true }.distinctUntilChanged(), ::Pair),
     ) { live, nodes, phone, bg, (msg, canRemove) ->
         val byNum = nodes.associateBy { it.num }

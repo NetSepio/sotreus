@@ -46,6 +46,7 @@ import app.sotreus.core.ui.BackTopBar
 import app.sotreus.core.ui.ChipTone
 import app.sotreus.core.ui.ConfirmDialog
 import app.sotreus.core.ui.DestructiveTextButton
+import app.sotreus.core.ui.EdgeModeToggle
 import app.sotreus.core.ui.GhostButton
 import app.sotreus.core.ui.MonoLabel
 import app.sotreus.core.ui.NavRow
@@ -175,7 +176,6 @@ internal fun EdgeDeviceContent(
     val live = state.live
     val st = live.status
     var confirmForget by remember { mutableStateOf(false) }
-    var confirmMode by remember { mutableStateOf<EdgeMode?>(null) }
     ScreenColumn(top = SotreusTheme.spacing.screenH) {
         BackTopBar(onBack = onBack, title = stringResource(R.string.edge_title))
         // Name, firmware and link, with the state on the right.
@@ -193,7 +193,7 @@ internal fun EdgeDeviceContent(
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(SotreusTheme.spacing.xs)) {
                 when {
                     live.pairingLost -> StateChip(stringResource(R.string.edge_chip_not_paired), ChipTone.NEUTRAL)
-                    st?.mode == EdgeMode.MESH -> StateChip(stringResource(R.string.edge_chip_mesh), ChipTone.NEUTRAL)
+                    live.connected && st?.mode == EdgeMode.MESH -> StateChip(stringResource(R.string.edge_chip_mesh), ChipTone.NEUTRAL)
                     live.link is EdgeLinkState.Connected -> StateChip(stringResource(R.string.edge_chip_connected), ChipTone.ACCENT)
                     live.link == EdgeLinkState.Connecting || live.link == EdgeLinkState.Bonding -> StateChip(stringResource(R.string.edge_chip_connecting), ChipTone.NEUTRAL)
                     else -> StateChip(stringResource(R.string.edge_chip_out_of_reach), ChipTone.NEUTRAL)
@@ -264,31 +264,15 @@ internal fun EdgeDeviceContent(
         else PrimaryButton(stringResource(R.string.edge_sync_now), { vm?.syncNow() }, enabled = live.connected && !live.syncing)
         if (state.source == SensingSource.EDGE) GhostButton(stringResource(R.string.edge_use_phone), { vm?.usePhoneRadios() })
         else PrimaryButton(stringResource(R.string.edge_use), { vm?.useEdge() })
-        // The app shows the mode and can switch it (HANDOFF_V2_EDGE.md); Mesh itself is run from the
-        // Edge's setup page. Offered once this run has read the Edge's capabilities and status.
-        if (live.info?.caps?.meshtasticMode == true && st != null) {
+        // The mode, and the switch: also on Now and Mesh while the Edge is connected.
+        if (live.connected && live.info?.caps?.meshtasticMode == true && st != null) {
             Column(verticalArrangement = Arrangement.spacedBy(SotreusTheme.spacing.m)) {
                 MonoLabel(stringResource(R.string.edge_mode_label))
-                SegmentedToggle(
-                    listOf(EdgeMode.AWARENESS to stringResource(R.string.edge_mode_awareness), EdgeMode.MESH to stringResource(R.string.edge_mode_mesh)),
-                    st.mode,
-                    { if (it != st.mode) confirmMode = it },
-                )
+                EdgeModeToggle(st.mode == EdgeMode.MESH, { mesh -> vm?.setMode(if (mesh) EdgeMode.MESH else EdgeMode.AWARENESS) })
                 Text(stringResource(R.string.edge_mode_note), style = SotreusTheme.typography.bodyS, color = c.textMuted)
             }
         }
         DestructiveTextButton(stringResource(R.string.edge_forget), { confirmForget = true })
-    }
-    confirmMode?.let { to ->
-        val mesh = to == EdgeMode.MESH
-        ConfirmDialog(
-            stringResource(if (mesh) R.string.edge_mode_to_mesh_title else R.string.edge_mode_to_awareness_title),
-            stringResource(if (mesh) R.string.edge_mode_to_mesh_body else R.string.edge_mode_to_awareness_body),
-            stringResource(if (mesh) R.string.edge_mode_to_mesh else R.string.edge_mode_to_awareness),
-            stringResource(R.string.edge_cancel),
-            onConfirm = { vm?.setMode(to); confirmMode = null }, onDismiss = { confirmMode = null },
-            destructive = false,
-        )
     }
     if (confirmForget) {
         ConfirmDialog(

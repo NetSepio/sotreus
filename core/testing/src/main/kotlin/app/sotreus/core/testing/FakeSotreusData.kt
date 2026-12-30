@@ -270,7 +270,7 @@ object FakeSotreusData {
     )
 
     val meshLive = app.sotreus.core.data.mesh.MeshLive(
-        deviceId = edgeDevice.deviceId, meshMode = true, connected = true, selfNum = MESH_SELF, status = meshStatus, statusAtMs = NOW - 4_000,
+        deviceId = edgeDevice.deviceId, meshMode = true, connected = true, active = true, selfNum = MESH_SELF, status = meshStatus, statusAtMs = NOW - 4_000,
         config = meshConfig, positionChoice = app.sotreus.edge.protocol.mesh.MeshPositionMode.CLIENT, sharing = true, lastSharedMs = NOW - 40_000,
     )
 
@@ -323,6 +323,29 @@ object FakeSotreusData {
         app.sotreus.core.database.dao.MeshConversationRow("dm:$MESH_HILL", 0, "Are you relaying the trail?", true, MESH_SELF, MESH_HILL, NOW - 60 * 60_000L, "no_ack", true, 0),
         app.sotreus.core.database.dao.MeshConversationRow("dm:$MESH_BUS", 0, "Hello from the bus stop", false, MESH_BUS, MESH_SELF, NOW - DAY, null, false, 0),
     )
+
+    /** The SOS (mocks M9–M11): two nodes and a private channel, sent twice. */
+    val sosSetup = app.sotreus.core.data.mesh.sos.SosSetup(
+        targets = listOf(
+            app.sotreus.core.data.mesh.sos.SosTarget("dm:$MESH_BASE", "Base Camp"),
+            app.sotreus.core.data.mesh.sos.SosTarget("dm:$MESH_HILL", "Hill Repeater"),
+            app.sotreus.core.data.mesh.sos.SosTarget("ch:1", "Team", meshConfig.channels[1].tag(meshConfig.preset, 1)),
+        ),
+        note = "Diabetic. Insulin in the red bag.",
+    )
+    val sosRun = app.sotreus.core.data.mesh.sos.SosRun(
+        deviceId = edgeDevice.deviceId, startedMs = NOW - 4 * 60_000L, note = sosSetup.note,
+        recipients = sosSetup.targets.zip(
+            listOf(app.sotreus.core.data.mesh.sos.SosProgress.DELIVERED, app.sotreus.core.data.mesh.sos.SosProgress.FAILED, app.sotreus.core.data.mesh.sos.SosProgress.SENT),
+        ) { t, p ->
+            app.sotreus.core.data.mesh.sos.SosRecipient(
+                t, p, failure = app.sotreus.core.data.mesh.sos.SosFailure.NO_REPLY.takeIf { p == app.sotreus.core.data.mesh.sos.SosProgress.FAILED }, packets = listOf(200),
+            )
+        },
+        text = app.sotreus.edge.protocol.mesh.SosText.build(sosSetup.note, app.sotreus.edge.protocol.mesh.SosText.Place(PHONE_LAT, PHONE_LON, 8f, 0)),
+        placeAgeMs = 0, rounds = 2, lastSentMs = NOW - 2 * 60_000L, nextAtMs = NOW + 60_000L,
+    )
+    val sosReply = app.sotreus.core.data.mesh.sos.SosReply(MESH_BASE, "Base Camp", "On my way, 20 min", NOW - 60_000L)
 
     val meshWaypoints = listOf(
         app.sotreus.core.database.entity.MeshWaypointEntity(edgeDevice.deviceId, 7, MESH_BASE, "Ridge", null, 13.0005, 77.6040, null, null, NOW - 30 * 60_000L),

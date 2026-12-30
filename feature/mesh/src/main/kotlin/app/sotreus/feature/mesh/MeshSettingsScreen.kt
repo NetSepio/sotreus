@@ -51,6 +51,7 @@ import app.sotreus.edge.protocol.mesh.MeshConfig
 import app.sotreus.edge.protocol.mesh.MeshNames
 import app.sotreus.edge.protocol.mesh.MeshNodeId
 import app.sotreus.edge.protocol.mesh.MeshPositionMode
+import app.sotreus.edge.protocol.mesh.MeshSlots
 import app.sotreus.edge.protocol.obj
 import app.sotreus.edge.protocol.str
 
@@ -61,7 +62,7 @@ private sealed interface Editing {
 }
 
 @Composable
-internal fun MeshSettingsScreen(onBack: () -> Unit, onChannels: () -> Unit, onPickPosition: () -> Unit, vm: MeshSettingsViewModel = hiltViewModel()) {
+internal fun MeshSettingsScreen(onBack: () -> Unit, onChannels: () -> Unit, onPickPosition: () -> Unit, onSos: () -> Unit, vm: MeshSettingsViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val background = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -71,7 +72,7 @@ internal fun MeshSettingsScreen(onBack: () -> Unit, onChannels: () -> Unit, onPi
     val allTheTime = Build.VERSION.SDK_INT < 29 ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
     MeshSettingsContent(
-        state, onBack, onChannels,
+        state, onBack, onChannels, onSos = onSos,
         locationAllowed = vm.hasLocationPermission(), allTheTime = allTheTime,
         onPosition = { mode ->
             when (mode) {
@@ -98,6 +99,7 @@ internal fun MeshSettingsContent(
     state: MeshSettingsUi,
     onBack: () -> Unit,
     onChannels: () -> Unit,
+    onSos: () -> Unit = {},
     locationAllowed: Boolean = true,
     allTheTime: Boolean = true,
     onPosition: (MeshPositionMode) -> Unit = {},
@@ -125,6 +127,7 @@ internal fun MeshSettingsContent(
         Text(stringResource(R.string.mesh_settings_lead, cfg?.shortName.orEmpty().ifBlank { "—" }), style = SotreusTheme.typography.caption, color = c.textMuted)
         state.message?.let { WarningBanner(it); GhostButton(stringResource(R.string.mesh_ok), onClearMessage) }
         if (!live.connected) WarningBanner(stringResource(R.string.mesh_settings_away))
+        NavRow(stringResource(R.string.sos_title), onSos, showDivider = false)
         if (cfg == null) return@ScreenColumn
 
         // Your position on the mesh (HANDOFF_V3_MESH.md §3.1).
@@ -191,15 +194,25 @@ internal fun MeshSettingsContent(
         val rebroadcastTitle = stringResource(R.string.mesh_rebroadcast)
         val powerTitle = stringResource(R.string.mesh_tx_power)
         val regionDefault = stringResource(R.string.mesh_region_default)
+        val slotTitle = stringResource(R.string.mesh_slot)
+        val slots = MeshSlots.of(cfg)
+        val slotOptions = slots?.let { slotOptions(it) }.orEmpty()
         Column {
             NavRow(regionTitle, { if (can) editing = Editing.Choice(regionTitle, regions.map { it to MeshNames.title(it) }, cfg.region) { onSet("region", it) } },
                 value = if (cfg.regionSet) regionName(cfg.region) else stringResource(R.string.mesh_region_unset_short), valueAccent = !cfg.regionSet)
             NavRow(presetTitle, { if (can) editing = Editing.Choice(presetTitle, presets.map { it to MeshNames.title(it) }, cfg.preset) { onSet("preset", it) } }, value = MeshNames.title(cfg.preset))
+            NavRow(slotTitle, { if (can && slots != null && cfg.overrideMhz == null) editing = Editing.Choice(slotTitle, slotOptions, "${slots.chosen ?: 0}") { onSet("channel_num", it.toInt()) } },
+                value = slotValue(cfg, slots))
             NavRow(roleTitle, { if (can) editing = Editing.Choice(roleTitle, (MeshNames.ROLES + cfg.role).distinct().map { it to MeshNames.title(it) }, cfg.role) { onSet("role", it) } }, value = roleLabel(cfg.role))
             NavRow(hopTitle, { if (can) editing = Editing.Choice(hopTitle, (1..7).map { "$it" to "$it" }, "${cfg.hopLimit}") { onSet("hop_limit", it.toInt()) } }, value = "${cfg.hopLimit}")
             NavRow(rebroadcastTitle, { if (can) editing = Editing.Choice(rebroadcastTitle, MeshNames.REBROADCAST.map { it to MeshNames.title(it.uppercase()) }, cfg.rebroadcast) { onSet("rebroadcast", it) } }, value = MeshNames.title(cfg.rebroadcast.uppercase()))
             NavRow(powerTitle, { if (can) editing = Editing.Choice(powerTitle, listOf("0" to regionDefault) + (10..30 step 2).map { "$it" to "$it dBm" }, "${cfg.txPower}") { onSet("tx_power", it.toInt()) } },
                 value = if (cfg.txPower == 0) regionDefault else "${cfg.txPower} dBm", showDivider = false)
+        }
+        when {
+            cfg.overrideMhz != null -> Text(stringResource(R.string.mesh_slot_override), style = SotreusTheme.typography.caption, color = c.textDim)
+            slots != null && slots.inUse != slots.usual ->
+                Text(stringResource(R.string.mesh_slot_unusual, MeshNames.title(slots.preset), slots.usual, slots.inUse), style = SotreusTheme.typography.caption, color = c.textDim)
         }
         SwitchRow(stringResource(R.string.mesh_licensed), cfg.licensed, { on -> if (on) confirmLicensed = true else onSet("licensed", false) }, subtitle = stringResource(R.string.mesh_licensed_note), enabled = can)
 
@@ -233,6 +246,28 @@ internal fun MeshSettingsContent(
 }
 
 private fun JsonObjectOrNull(cfg: MeshConfig, module: String): kotlinx.serialization.json.JsonObject? = cfg.raw.obj(module)
+
+private fun mhz(v: Double) = "%.3f MHz".format(java.util.Locale.ROOT, v)
+
+/** The slot in use and its frequency; only what was chosen when this app does not know the band. */
+@Composable
+private fun slotValue(cfg: MeshConfig, slots: MeshSlots?): String {
+    val automatic = stringResource(R.string.mesh_slot_automatic)
+    return when {
+        cfg.overrideMhz != null -> mhz(cfg.overrideMhz!!)
+        slots == null -> if (cfg.slot > 0) "${cfg.slot}" else automatic
+        else -> "${slots.chosen ?: automatic} · ${mhz(slots.frequencyMhz(slots.inUse))}"
+    }
+}
+
+@Composable
+private fun slotOptions(slots: MeshSlots): List<Pair<String, String>> {
+    val automatic = stringResource(R.string.mesh_slot_automatic_is, slots.automatic)
+    val usual = stringResource(R.string.mesh_slot_usual, MeshNames.title(slots.preset))
+    return remember(slots.count, slots.automatic, slots.usual, slots.preset, automatic, usual) {
+        listOf("0" to automatic) + (1..slots.count).map { n -> "$n" to "$n · ${mhz(slots.frequencyMhz(n))}" + if (n == slots.usual) " · $usual" else "" }
+    }
+}
 
 @Composable
 private fun Modules(cfg: MeshConfig, can: Boolean, onSet: (String, Any) -> Unit, onModule: (String, String, Any) -> Unit, onEdit: (Editing) -> Unit) {
@@ -379,6 +414,14 @@ internal fun ChoiceDialog(title: String, options: List<Pair<String, String>>, cu
 @Composable
 private fun MeshSettingsPreview() {
     SotreusTheme { MeshSettingsContent(MeshSettingsUi(FakeSotreusData.meshLive, FakeSotreusData.meshNodes.associateBy { it.num }, FakeSotreusData.NOW), {}, {}) }
+}
+
+/** Medium Fast on a slot the owner chose, away from where most Medium Fast nodes are. */
+@Preview(widthDp = 390, heightDp = 1500, showBackground = true, backgroundColor = 0xFF0B0E13)
+@Composable
+private fun MeshSettingsSlotPreview() {
+    val live = FakeSotreusData.meshLive.copy(config = FakeSotreusData.meshConfig.copy(preset = "MEDIUM_FAST", slot = 2))
+    SotreusTheme { MeshSettingsContent(MeshSettingsUi(live, emptyMap(), FakeSotreusData.NOW), {}, {}) }
 }
 
 /** Sharing on, but Android lets location run only while Sotreus is on screen. */

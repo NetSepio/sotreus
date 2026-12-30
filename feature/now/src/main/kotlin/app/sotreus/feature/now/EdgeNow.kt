@@ -90,10 +90,9 @@ internal fun EdgeTaggingLine(edge: EdgeLive, fixAccuracyM: Float?) {
 internal fun EdgeLinkBanner(edge: EdgeLive, now: Long, onUsePhone: () -> Unit, onPairAgain: () -> Unit = {}) {
     val text = when {
         edge.pairingLost -> stringResource(R.string.edge_banner_pairing_lost)
-        edge.status?.mode == EdgeMode.MESH -> stringResource(R.string.edge_banner_mesh)
         edge.link is EdgeLinkState.Lost -> stringResource(R.string.edge_banner_lost, clockTime((edge.link as EdgeLinkState.Lost).atMs))
         edge.link is EdgeLinkState.Failed -> stringResource(R.string.edge_banner_failed, (edge.link as EdgeLinkState.Failed).reason)
-        edge.link is EdgeLinkState.Connected -> return
+        edge.link is EdgeLinkState.Connected -> if (edge.status?.mode == EdgeMode.MESH) stringResource(R.string.edge_banner_mesh) else return
         else -> stringResource(R.string.edge_banner_connecting)
     }
     Column(verticalArrangement = Arrangement.spacedBy(SotreusTheme.spacing.s)) {
@@ -118,8 +117,7 @@ internal fun EdgeNotifyAsk(onAllow: () -> Unit, onNotNow: () -> Unit) {
 @Composable
 internal fun edgePill(edge: EdgeLive): String = stringResource(
     when {
-        edge.status?.mode == EdgeMode.MESH -> R.string.edge_pill_mesh
-        edge.connected -> R.string.edge_pill_live
+        edge.connected -> if (edge.status?.mode == EdgeMode.MESH) R.string.edge_pill_mesh else R.string.edge_pill_live
         edge.pairingLost -> R.string.edge_pill_not_paired
         edge.link is EdgeLinkState.Lost || edge.link is EdgeLinkState.Failed -> R.string.edge_pill_out_of_reach
         else -> R.string.edge_pill_connecting

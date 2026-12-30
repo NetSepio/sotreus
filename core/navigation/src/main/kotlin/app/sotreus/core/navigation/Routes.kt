@@ -47,7 +47,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object EdgeRoute
 @Serializable data object EdgeMapRoute
 
-// V3 Mesh mode (HANDOFF_V3_MESH.md): Mesh takes Now's tab while the Edge is in Mesh mode.
+// V3 Mesh mode (HANDOFF_V3_MESH.md): Mesh takes Now's tab while the Edge is connected in Mesh mode.
 @Serializable data object MeshRoute
 /** [conversation] is `ch:<index>` or `dm:<node number>`. */
 @Serializable data class MeshConversationRoute(val conversation: String)
@@ -56,6 +56,9 @@ import kotlinx.serialization.Serializable
 @Serializable data object MeshChannelsRoute
 /** Picks the fixed mesh position on a map (Mesh settings, M8). */
 @Serializable data object MeshPositionMapRoute
+/** The SOS (HANDOFF_V3_MESH.md §6, mocks M9–M11): ready, counting down, not sent or on; and its setup. */
+@Serializable data object SosRoute
+@Serializable data object SosSetupRoute
 @Serializable data object DiagnosticsRoute
 @Serializable data object SignaturesRoute
 @Serializable data object PrivacyRoute

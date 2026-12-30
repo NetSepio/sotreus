@@ -4,27 +4,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.sotreus.core.designsystem.theme.SotreusTheme
-import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.MapView
 
 /**
  * A MapLibre map with a fixed centre pin (places, a stationary Edge). With [onCenterChanged] the map is draggable and reports
@@ -43,38 +36,13 @@ fun PinMap(
     /** Where tiles come from: the owner's Field tools setting, or ONLINE when they asked for it on this screen. */
     background: app.sotreus.core.model.MapBackground = app.sotreus.core.model.MapBackground.ONLINE,
 ) {
-    val context = LocalContext.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val mapView = remember {
-        MapLibre.getInstance(context)
-        MapView(context).apply { onCreate(null) }
-    }
-    DisposableEffect(lifecycle, mapView) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_START -> mapView.onStart()
-                Lifecycle.Event.ON_RESUME -> mapView.onResume()
-                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
-                Lifecycle.Event.ON_STOP -> mapView.onStop()
-                else -> Unit
-            }
-        }
-        lifecycle.addObserver(observer)
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) mapView.onStart()
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) mapView.onResume()
-        onDispose {
-            lifecycle.removeObserver(observer)
-            mapView.onPause()
-            mapView.onStop()
-            mapView.onDestroy()
-        }
-    }
+    val mapView = rememberLifecycleMapView()
     val c = SotreusTheme.colors
     Box(modifier.clip(SotreusTheme.shapes.panel).border(1.dp, c.line, SotreusTheme.shapes.panel).semantics { this.contentDescription = contentDescription }) {
         AndroidView(
             factory = {
                 mapView.getMapAsync { map ->
-                    map.setStyle(mapStyle(background, c.ink))
+                    map.setStyle(mapStyle(background, c.ink)) { it.readableStreets(c) }
                     map.uiSettings.apply {
                         isRotateGesturesEnabled = false
                         isCompassEnabled = false
@@ -114,6 +82,22 @@ fun MapOffPanel(onLoadOnline: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * On a map that stays useful without streets (the Mesh map), while they are off: says so, and turns them on for every
+ * map (Field tools › Map background).
+ */
+@Composable
+fun StreetsOffPanel(onTurnOn: () -> Unit, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.layout.Column(
+        modifier.background(SotreusTheme.colors.surfaceRaised, SotreusTheme.shapes.featureCard).padding(SotreusTheme.spacing.l),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(SotreusTheme.spacing.s),
+    ) {
+        MonoLabel(androidx.compose.ui.res.stringResource(R.string.map_off_kicker), small = true)
+        androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.map_streets_off_body), style = SotreusTheme.typography.caption, color = SotreusTheme.colors.textSoft)
+        GhostButton(androidx.compose.ui.res.stringResource(R.string.map_streets_turn_on), onTurnOn)
+    }
+}
+
 /** Under a map that reads only the downloaded street area (Map background: Offline). */
 @Composable
 fun MapOfflineAreaNote(modifier: Modifier = Modifier) {
@@ -127,4 +111,10 @@ fun MapOfflineAreaNote(modifier: Modifier = Modifier) {
 @Composable
 private fun MapOffPanelPreview() {
     SotreusTheme { MapOffPanel({}) }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(widthDp = 390, showBackground = true, backgroundColor = 0xFF0B0E13)
+@Composable
+private fun StreetsOffPanelPreview() {
+    SotreusTheme { StreetsOffPanel({}) }
 }

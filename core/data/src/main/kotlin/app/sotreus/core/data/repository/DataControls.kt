@@ -33,6 +33,7 @@ class DataControls @Inject constructor(
     private val insights: app.sotreus.core.data.field.FieldInsights,
     private val edge: app.sotreus.core.database.dao.EdgeDao,
     private val mesh: app.sotreus.core.database.dao.MeshDao,
+    private val sos: app.sotreus.core.data.mesh.sos.SosHub,
 ) {
     /** A session's observations, encounters, timeline, locations, context and attention events. */
     suspend fun deleteSession(sessionId: Long) {
@@ -83,6 +84,8 @@ class DataControls @Inject constructor(
         edge.deleteAllKept()
         // V3: mesh messages, nodes and waypoints are covered by erase too (HANDOFF_V3_MESH.md §3.3).
         mesh.deleteAll()
+        // Its recipients, note and texts with coordinates (§6).
+        sos.erase()
         settings.clearPlaceAnchor()
         entities.deleteOrphans()
         pipeline.forgetAll()

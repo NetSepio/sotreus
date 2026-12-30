@@ -2,6 +2,7 @@ package app.sotreus.core.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,7 +53,7 @@ data class MeshMapWaypoint(val id: Long, val lat: Double, val lon: Double, val m
  * The Mesh map (mock M5, HANDOFF_V3_MESH.md §3.2): this phone, nodes at the positions they report,
  * drawn in the Network colour with a dashed ring for their precision (hollow when stale), and
  * waypoints. A dashed line joins this phone to the selected node, whose distance and bearing come
- * from those two positions only. Devices this phone or the Edge senses never appear here.
+ * from those two positions only. Without streets it draws a grid as wide as its scale bar. Devices this phone or the Edge senses never appear here.
  */
 @Composable
 fun MeshMap(
@@ -69,7 +70,9 @@ fun MeshMap(
 ) {
     val c = SotreusTheme.colors
     if (LocalInspectionMode.current) {
-        Box(modifier.background(c.surface, SotreusTheme.shapes.listCard).semantics { this.contentDescription = contentDescription })
+        Box(modifier.background(c.surface, SotreusTheme.shapes.listCard).semantics { this.contentDescription = contentDescription }) {
+            ScaleBar(PREVIEW_M_PER_PX, Modifier.padding(SotreusTheme.spacing.m))
+        }
         return
     }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
@@ -77,11 +80,21 @@ fun MeshMap(
     var framed by remember { mutableStateOf(false) }
     val tap by rememberUpdatedState(onPinTap)
     val press by rememberUpdatedState(onLongPress)
+    var metersPerPx by remember { mutableStateOf<Double?>(null) }
+    val ground by rememberUpdatedState(background)
     val view = rememberLifecycleMapView()
+    fun measure(target: MapLibreMap) {
+        metersPerPx = target.metersPerPx(view) ?: return
+        if (ground == MapBackground.NONE) target.drawGrid(view)
+    }
     val net = c.reservedV11Network.hex()
     LaunchedEffect(map, background) {
         map?.let { target ->
+            // The grid holds no map data to credit.
+            target.uiSettings.isLogoEnabled = background != MapBackground.NONE
+            target.uiSettings.isAttributionEnabled = background != MapBackground.NONE
             target.setStyle(mapStyle(background, c.ink)) {
+                if (background == MapBackground.NONE) it.addGrid(c) else it.readableStreets(c)
                 listOf("precision", "link", "nodes", "stale", "waypoints", "phone").forEach { id -> it.addSource(GeoJsonSource(id, FeatureCollection.fromFeatures(emptyArray()))) }
                 it.addLayer(FillLayer("precision-fill", "precision").withProperties(fillColor(net), fillOpacity(0.07f)))
                 it.addLayer(LineLayer("precision-line", "precision").withProperties(lineColor(net), lineOpacity(0.4f), lineWidth(1f), lineDasharray(arrayOf(2f, 3f))))
@@ -102,8 +115,15 @@ fun MeshMap(
                     ),
                 )
                 it.addLayer(CircleLayer("phone-dot", "phone").withProperties(circleRadius(7f), circleColor(c.text.hex()), circleStrokeColor(c.ink.hex()), circleStrokeWidth(2f)))
+                measure(target)
                 styled++
             }
+        }
+    }
+    LaunchedEffect(map) {
+        map?.let { target ->
+            target.addOnCameraMoveListener { measure(target) }
+            target.addOnCameraIdleListener { measure(target) }
             target.addOnMapClickListener { point ->
                 val screen = target.projection.toScreenLocation(point)
                 val hit = target.queryRenderedFeatures(screen, "node-dot", "stale-dot").firstOrNull()?.getNumberProperty("id")?.toLong()
@@ -137,10 +157,14 @@ fun MeshMap(
     LaunchedEffect(recentreKey) {
         if (recentreKey > 0 && phoneLat != null && phoneLon != null) map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(phoneLat, phoneLon), 14.0))
     }
-    AndroidView(
-        factory = { view.also { v -> v.getMapAsync { m -> m.uiSettings.isCompassEnabled = false; m.uiSettings.isRotateGesturesEnabled = false; map = m } } },
-        modifier = modifier.semantics { this.contentDescription = contentDescription },
-    )
+    Box(modifier) {
+        AndroidView(
+            factory = { view.also { v -> v.getMapAsync { m -> m.uiSettings.isCompassEnabled = false; m.uiSettings.isRotateGesturesEnabled = false; map = m } } },
+            modifier = Modifier.matchParentSize().semantics { this.contentDescription = contentDescription },
+        )
+        // Top start: the selected node and the streets panel sit at the bottom.
+        metersPerPx?.let { ScaleBar(it, Modifier.padding(SotreusTheme.spacing.m)) }
+    }
 }
 
 /** A circle of [radiusM] around a point, as a polygon. */

@@ -50,6 +50,11 @@ class FakeMesh internal constructor(private val edge: FakeEdge) {
     /** Every position the phone handed over (`mesh_set_position`). */
     val positions = ArrayList<Pair<Double, Double>>()
     var storeForwardRouter: Long? = null
+    /** Airtime as `mesh_status` reports it; the firmware leaves `duty_cycle_pct` at 100 where there is no limit. */
+    var channelUtilPct: Double = 4.1
+    var airUtilTxPct: Double = 0.8
+    var dutyCyclePct: Int = 100
+    var politeHold: Boolean = false
     private var nextPacket = 0x1000L
 
     val running: Boolean get() = edge.mode == "mesh" && config.str("region") != "UNSET"
@@ -193,7 +198,7 @@ class FakeMesh internal constructor(private val edge: FakeEdge) {
     fun status(): JsonObject = FakeEdge.obj(
         "radio_present" to true, "running" to running, "node_id" to MeshNodeId.format(nodeNum), "node_num" to nodeNum,
         "role" to (config.str("role") ?: "CLIENT"), "region" to config.str("region")?.takeIf { it != "UNSET" },
-        "preset" to config.str("preset"), "channel_util_pct" to 4.1, "air_util_tx_pct" to 0.8, "polite_hold" to false,
+        "preset" to config.str("preset"), "channel_util_pct" to channelUtilPct, "air_util_tx_pct" to airUtilTxPct, "duty_cycle_pct" to dutyCyclePct, "polite_hold" to politeHold,
         "nodes" to nodes.size,
         "store_forward_routers" to JsonArray(listOfNotNull(storeForwardRouter).map { JsonPrimitive(MeshNodeId.format(it)) }),
         "admin" to FakeEdge.obj("enabled" to true, "mode" to "open", "keys" to 0, "requests" to 0, "refused" to 0),

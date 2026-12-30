@@ -44,8 +44,10 @@ import app.sotreus.core.database.dao.MeshConversationRow
 import app.sotreus.core.database.entity.MeshNodeEntity
 import app.sotreus.core.designsystem.icon.SotreusIcons
 import app.sotreus.core.designsystem.theme.SotreusTheme
+import app.sotreus.core.model.MapBackground
 import app.sotreus.core.testing.FakeSotreusData
 import app.sotreus.core.ui.ChipTone
+import app.sotreus.core.ui.EdgeModeToggle
 import app.sotreus.core.ui.FilterChipRow
 import app.sotreus.core.ui.FilterOption
 import app.sotreus.core.ui.GhostButton
@@ -58,11 +60,15 @@ import app.sotreus.core.ui.RadioGroupRows
 import app.sotreus.core.ui.RadioOption
 import app.sotreus.core.ui.RowDivider
 import app.sotreus.core.ui.ScreenColumn
+import app.sotreus.core.ui.SosEntry
+import app.sotreus.core.ui.SosEntryState
 import app.sotreus.core.ui.StateChip
 import app.sotreus.core.ui.StatusPill
+import app.sotreus.core.ui.StreetsOffPanel
 import app.sotreus.core.ui.TextInputDialog
 import app.sotreus.core.ui.UnderlineTabs
 import app.sotreus.core.ui.WarningBanner
+import app.sotreus.core.ui.clockTime
 import app.sotreus.edge.link.EdgeLinkState
 import app.sotreus.edge.protocol.mesh.MeshNodeId
 import app.sotreus.edge.protocol.mesh.MeshPositionMode
@@ -74,6 +80,9 @@ internal fun MeshScreen(
     onNode: (Long) -> Unit,
     onSettings: () -> Unit,
     onPickPosition: () -> Unit,
+    onNow: () -> Unit,
+    onSos: () -> Unit,
+    onSosSetup: () -> Unit,
     vm: MeshViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -96,7 +105,9 @@ internal fun MeshScreen(
         }
         return
     }
-    MeshContent(state, onConversation, onNode, onSettings, vm::missedMessages, vm::addWaypoint, vm::clearMessage, onDismissRegion = vm::dismissRegionNote)
+    MeshContent(state, onConversation, onNode, onSettings, vm::missedMessages, vm::addWaypoint, vm::clearMessage, onDismissRegion = vm::dismissRegionNote,
+        onMode = { vm.setMeshMode(it) }, onUsePhone = { vm.usePhoneRadios(onNow) },
+        onSosHeld = { vm.beginSos(); onSos() }, onSos = onSos, onSosSetup = onSosSetup, onStreets = vm::turnOnStreets)
 }
 
 @Composable
@@ -110,10 +121,18 @@ internal fun MeshContent(
     onClearMessage: () -> Unit = {},
     initialTab: MeshTab = MeshTab.MESSAGES,
     onDismissRegion: () -> Unit = {},
+    onMode: (mesh: Boolean) -> Unit = {},
+    onUsePhone: () -> Unit = {},
+    onSosHeld: () -> Unit = {},
+    onSos: () -> Unit = {},
+    onSosSetup: () -> Unit = {},
+    onStreets: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(initialTab) }
     ScreenColumn(top = SotreusTheme.spacing.screenH) {
         MeshHeader(state)
+        MeshModeSwitch(state, onMode, onUsePhone)
+        SosEntry(state.sos, onSosHeld, onSos, onSosSetup)
         val cfg = state.live.config
         if (cfg != null && !cfg.regionSet) {
             WarningBanner(stringResource(R.string.mesh_region_unset))
@@ -138,9 +157,24 @@ internal fun MeshContent(
         when (tab) {
             MeshTab.MESSAGES -> MessagesTab(state, onConversation, onMissed)
             MeshTab.NODES -> NodesTab(state, onNode)
-            MeshTab.MAP -> MapTab(state, onNode, onConversation, onAddWaypoint)
+            MeshTab.MAP -> MapTab(state, onNode, onConversation, onAddWaypoint, onStreets)
         }
     }
+}
+
+/**
+ * The way back to Awareness (HANDOFF_V3_MESH.md §2.1): the mode switch while the Edge is connected,
+ * and this phone's radios while it is out of reach.
+ */
+@Composable
+private fun MeshModeSwitch(state: MeshUi, onMode: (Boolean) -> Unit, onUsePhone: () -> Unit) {
+    val link = state.link
+    when {
+        state.live.connected -> if (state.canSwitchMode) EdgeModeToggle(state.live.meshMode, onMode)
+        link is EdgeLinkState.Lost -> WarningBanner(stringResource(R.string.mesh_away, clockTime(link.atMs)))
+        link is EdgeLinkState.Failed -> WarningBanner(stringResource(R.string.mesh_away_failed, link.reason))
+    }
+    if (!state.live.connected && state.edgeSource) GhostButton(stringResource(R.string.mesh_use_phone), onUsePhone)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -399,7 +433,7 @@ private fun NodeRow(n: MeshNodeEntity, state: MeshUi, onClick: () -> Unit) {
 // ---- Map (M5) -----------------------------------------------------------------------------------
 
 @Composable
-private fun MapTab(state: MeshUi, onNode: (Long) -> Unit, onConversation: (String) -> Unit, onAddWaypoint: (Double, Double, String) -> Unit) {
+private fun MapTab(state: MeshUi, onNode: (Long) -> Unit, onConversation: (String) -> Unit, onAddWaypoint: (Double, Double, String) -> Unit, onStreets: () -> Unit) {
     val c = SotreusTheme.colors
     var selected by rememberSaveable { mutableStateOf<Long?>(null) }
     var placing by remember { mutableStateOf<Pair<Double, Double>?>(null) }
@@ -422,12 +456,15 @@ private fun MapTab(state: MeshUi, onNode: (Long) -> Unit, onConversation: (Strin
             onClick = { recentre++ },
             modifier = Modifier.align(Alignment.TopEnd).padding(SotreusTheme.spacing.m).size(SotreusTheme.sizes.minTouch).background(c.surface, SotreusTheme.shapes.tile),
         ) { Icon(SotreusIcons.Centre, contentDescription = stringResource(R.string.mesh_map_centre), tint = c.text, modifier = Modifier.size(SotreusTheme.sizes.iconSize)) }
-        selected?.let { num -> state.nodesByNum[num] }?.let { n ->
-            SelectedNodeSheet(n, state, { onConversation("dm:${n.num}") }, { onNode(n.num) }, Modifier.align(Alignment.BottomCenter).padding(SotreusTheme.spacing.m))
+        val bottom = Modifier.align(Alignment.BottomCenter).padding(SotreusTheme.spacing.m)
+        val node = selected?.let { state.nodesByNum[it] }
+        when {
+            node != null -> SelectedNodeSheet(node, state, { onConversation("dm:${node.num}") }, { onNode(node.num) }, bottom)
+            state.mapBackground == MapBackground.NONE -> StreetsOffPanel(onStreets, bottom)
         }
     }
     MapLegend()
-    Text(stringResource(R.string.mesh_osm), style = SotreusTheme.typography.monoLabelS, color = c.textDim)
+    if (state.mapBackground != MapBackground.NONE) Text(stringResource(R.string.mesh_osm), style = SotreusTheme.typography.monoLabelS, color = c.textDim)
     if (state.live.canSend) Text(stringResource(R.string.mesh_map_hint), style = SotreusTheme.typography.caption, color = c.textDim)
     placing?.let { (lat, lon) ->
         TextInputDialog(
@@ -535,7 +572,7 @@ private fun previewState(link: EdgeLinkState = EdgeLinkState.Connected(517)) = M
     live = FakeSotreusData.meshLive, link = link,
     data = MeshData(FakeSotreusData.meshConversations, FakeSotreusData.meshNodes + listOf(), FakeSotreusData.meshWaypoints),
     phone = app.sotreus.sensing.LocationSource.Fix(FakeSotreusData.NOW, FakeSotreusData.PHONE_LAT, FakeSotreusData.PHONE_LON, 8f),
-    nowMs = FakeSotreusData.NOW,
+    nowMs = FakeSotreusData.NOW, canSwitchMode = true, sos = SosEntryState.READY,
 )
 
 @Preview(widthDp = 390, heightDp = 1040, showBackground = true, backgroundColor = 0xFF0B0E13)
@@ -553,6 +590,13 @@ private fun MeshNodesPreview() {
 @Preview(widthDp = 390, heightDp = 980, showBackground = true, backgroundColor = 0xFF0B0E13)
 @Composable
 private fun MeshMapPreview() {
+    SotreusTheme { MeshContent(previewState().copy(mapBackground = MapBackground.ONLINE), {}, {}, {}, initialTab = MeshTab.MAP) }
+}
+
+/** Street maps are off until the owner turns them on. */
+@Preview(widthDp = 390, heightDp = 980, showBackground = true, backgroundColor = 0xFF0B0E13)
+@Composable
+private fun MeshMapStreetsOffPreview() {
     SotreusTheme { MeshContent(previewState(), {}, {}, {}, initialTab = MeshTab.MAP) }
 }
 
@@ -560,7 +604,7 @@ private fun MeshMapPreview() {
 @Preview(widthDp = 390, heightDp = 900, showBackground = true, backgroundColor = 0xFF0B0E13)
 @Composable
 private fun MeshAwayPreview() {
-    SotreusTheme { MeshContent(previewState(EdgeLinkState.Lost(FakeSotreusData.NOW - 600_000, null)).let { it.copy(live = it.live.copy(connected = false, sharing = false)) }, {}, {}, {}) }
+    SotreusTheme { MeshContent(previewState(EdgeLinkState.Lost(FakeSotreusData.NOW - 600_000, null)).let { it.copy(live = it.live.copy(connected = false, active = false, sharing = false)) }, {}, {}, {}) }
 }
 
 @Preview(widthDp = 390, heightDp = 1180, showBackground = true, backgroundColor = 0xFF0B0E13)

@@ -21,6 +21,15 @@
     <string name="data_channel_mesh_description">New messages your Edge receives in Mesh mode. Their text is hidden on the lock screen.</string>
     <string name="data_notification_mesh_public">New mesh message</string>
     <string name="data_notification_mesh_channel">%1$s · %2$s</string>
+    <string name="data_channel_sos">SOS from the mesh</string>
+    <string name="data_channel_sos_description">An SOS someone on your mesh sent. Its text is hidden on the lock screen.</string>
+    <string name="data_notification_sos">SOS from %1$s</string>
+    <string name="data_notification_sos_public">SOS received on the mesh</string>
+    <string name="data_notification_sos_untimed">Time not known</string>
+    <string name="data_notification_sos_ended">%1$s ended their SOS</string>
+    <string name="data_notification_sos_on">Your SOS is on</string>
+    <string name="data_notification_sos_on_text">Sending it again until someone replies. Tap to open.</string>
+    <string name="data_notification_sos_on_waiting">Waiting for your Edge to come back in range. Tap to open.</string>
     <string name="data_notification_edge_mesh">Sotreus Edge · mesh</string>
     <string name="data_notification_edge_mesh_text">Mesh messages come to this phone. Tap to open.</string>
     <string name="data_notification_edge_mesh_sharing">Sotreus Edge · sharing your location</string>

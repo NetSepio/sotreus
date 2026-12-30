@@ -84,6 +84,23 @@ data class NowUiState(
     }
 }
 
+/** How Now leads to Mesh while Mesh does not hold the first tab. */
+enum class MeshOpen {
+    NONE,
+    /** This phone senses and the Edge is connected in Mesh mode. */
+    LIVE,
+    /** The Edge is out of reach and was last in Mesh mode: its stored messages and nodes. */
+    AWAY;
+
+    companion object {
+        fun of(m: app.sotreus.core.data.mesh.MeshLive, edgeSource: Boolean): MeshOpen = when {
+            !m.meshMode || (edgeSource && m.active) -> NONE
+            m.connected -> LIVE
+            else -> AWAY
+        }
+    }
+}
+
 @HiltViewModel
 class NowViewModel @Inject constructor(
     pipeline: ObservationPipeline,
@@ -96,11 +113,28 @@ class NowViewModel @Inject constructor(
     areas: app.sotreus.context.environment.AreaNameRepository,
     private val edgeRepo: app.sotreus.core.data.edge.EdgeRepository,
     mesh: app.sotreus.core.data.mesh.MeshHub,
+    sosHub: app.sotreus.core.data.mesh.sos.SosHub,
 ) : ViewModel() {
-    /** V3: this phone senses while the paired Edge is in Mesh mode: Now offers Open Mesh (HANDOFF_V3_MESH.md §2.1). */
-    val meshOpen: kotlinx.coroutines.flow.StateFlow<Boolean> = combine(settings.settings, mesh.state) { s, m ->
-        s.sensingSource != app.sotreus.core.model.SensingSource.EDGE && m.meshMode
-    }.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), false)
+    /**
+     * V3: an SOS is on. It is started on Mesh only (HANDOFF_V3_MESH.md §6); when the Edge leaves Mesh
+     * mode or drops out of reach meanwhile, Now leads back to it, so it can always be ended.
+     */
+    val sosOn: StateFlow<Boolean> = sosHub.state.map { !it.free }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** V3: Now shows while the paired Edge is, or was last, in Mesh mode: it offers Open Mesh (HANDOFF_V3_MESH.md §2.1). */
+    val meshOpen: kotlinx.coroutines.flow.StateFlow<MeshOpen> = combine(settings.settings, mesh.state) { s, m ->
+        MeshOpen.of(m, edgeSource = s.sensingSource == app.sotreus.core.model.SensingSource.EDGE)
+    }.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), MeshOpen.NONE)
+
+    /** Why the Edge did not take the mode switch, in its own words. */
+    val modeError = MutableStateFlow<String?>(null)
+
+    /** Awareness | Mesh, confirmed by the owner. The Edge restarts into it. */
+    fun setMeshMode(mesh: Boolean) = viewModelScope.launch {
+        modeError.value = null
+        edgeRepo.setMode(if (mesh) app.sotreus.edge.protocol.EdgeMode.MESH else app.sotreus.edge.protocol.EdgeMode.AWARENESS)
+            .onFailure { modeError.value = it.message }
+    }
 
     /** The area for the latest fix, looked up again only when the phone has moved about a kilometre. */
     private val hereArea = phone.latest
