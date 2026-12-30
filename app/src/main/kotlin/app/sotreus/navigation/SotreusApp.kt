@@ -10,7 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -61,7 +64,7 @@ enum class TopLevelDestination(val route: Any, val routeClass: KClass<*>, val ic
     CONTEXT(ContextRoute, ContextRoute::class, SotreusIcons.Context, R.string.nav_context),
     SETTINGS(SettingsRoute, SettingsRoute::class, SotreusIcons.Settings, R.string.nav_settings),
 
-    /** V3: takes Now's place while the paired Edge is in Mesh mode and is the source (HANDOFF_V3_MESH.md §2.1). */
+    /** V3: takes Now's place while the paired Edge is connected in Mesh mode and is the source (HANDOFF_V3_MESH.md §2.1). */
     MESH(app.sotreus.core.navigation.MeshRoute, app.sotreus.core.navigation.MeshRoute::class, SotreusIcons.Mesh, R.string.nav_mesh);
 
     companion object {
@@ -110,14 +113,18 @@ fun SotreusApp(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val meshLive = mesh?.collectAsState()?.value
-    // Mesh replaces Now while the Edge's last known mode is Mesh and the Edge is the source (§2.1).
-    val meshTab = meshLive?.meshMode == true && current.sensingSource == app.sotreus.core.model.SensingSource.EDGE
+    // Mesh replaces Now while the Edge is connected in Mesh mode and is the source (§2.1).
+    val meshTab = meshLive?.active == true && current.sensingSource == app.sotreus.core.model.SensingSource.EDGE
     val bar = TopLevelDestination.bar(meshTab)
     val onTabRoot = TopLevelDestination.entries.any { destination.isOn(it) }
-    // The slot changed under an open Now or Mesh: open the other one.
+    // The slot changed under an open Now or Mesh: open the other one. Mesh opened from Now ("Open Mesh")
+    // while it does not hold the slot stays open.
+    var hadMeshTab by rememberSaveable { mutableStateOf(meshTab) }
     LaunchedEffect(meshTab, destination) {
+        if (destination == null) return@LaunchedEffect
         if (meshTab && destination.isOn(TopLevelDestination.NOW)) navigator.tab(app.sotreus.core.navigation.MeshRoute)
-        if (!meshTab && destination.isOn(TopLevelDestination.MESH)) navigator.tab(NowRoute)
+        if (!meshTab && hadMeshTab && destination.isOn(TopLevelDestination.MESH)) navigator.tab(NowRoute)
+        hadMeshTab = meshTab
     }
     val invite by pendingInvite.collectAsState()
     LaunchedEffect(invite) { if (invite != null && current.onboardingDone) navigator.navigate(FriendsRoute) }
@@ -132,7 +139,7 @@ fun SotreusApp(
                         SotreusNavItem(
                             label = stringResource(tab.label),
                             icon = tab.icon,
-                            selected = destination.isOn(tab),
+                            selected = destination.isOn(tab) || (tab == TopLevelDestination.NOW && destination.isOn(TopLevelDestination.MESH)),
                             onClick = { navigator.tab(tab.route) },
                         )
                     },

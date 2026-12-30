@@ -5,11 +5,17 @@ import app.sotreus.core.data.di.ApplicationScope
 import app.sotreus.core.data.pipeline.PhoneLocation
 import app.sotreus.core.model.MapBackground
 import app.sotreus.core.model.MapStyles
+import app.sotreus.core.model.SotreusSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -67,6 +73,11 @@ class OfflineMapRepository @Inject constructor(
     /** What a map should draw: [MapBackground.OFFLINE] falls back to the plain grid until an area is saved. */
     fun effective(choice: MapBackground): MapBackground =
         if (choice == MapBackground.OFFLINE && _state.value.area == null) MapBackground.NONE else choice
+
+    /** What a map should draw, as the owner's choice and the saved area change. The saved area is read only when it is chosen. */
+    fun background(settings: Flow<SotreusSettings>): Flow<MapBackground> = combine(
+        settings.map { it.mapBackground }.distinctUntilChanged().onEach { if (it == MapBackground.OFFLINE) refresh() }, state,
+    ) { choice, _ -> effective(choice) }.distinctUntilChanged()
 
     /** Reads the saved area once; cheap after that. */
     fun refresh() = onMain {

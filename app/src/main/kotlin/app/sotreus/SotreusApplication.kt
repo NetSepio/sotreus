@@ -22,6 +22,7 @@ class SotreusApplication : Application(), Configuration.Provider {
     @Inject lateinit var presence: PresenceController
     @Inject lateinit var contextSources: ContextRepository
     @Inject lateinit var mesh: app.sotreus.core.data.mesh.MeshHub
+    @Inject lateinit var sos: app.sotreus.core.data.mesh.sos.SosHub
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
@@ -41,6 +42,7 @@ class SotreusApplication : Application(), Configuration.Provider {
         Notifications.ensureChannels(this)
         observation.start()
         mesh.start()
+        sos.start()
         presence.start()
         contextSources.start()
         RetentionWorker.schedule(this)

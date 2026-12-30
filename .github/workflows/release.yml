@@ -1,5 +1,11 @@
 name: Release
 
+# Merging a version bump into main releases it: tag-release.yml tags the commit and starts this
+# workflow on the tag. A tag pushed by hand works too, and must match versionName:
+#
+#     git tag v1.4.0 && git push origin v1.4.0
+#
+# A manual run on a branch publishes a prerelease, so a dry run is never the latest version.
 on:
   push:
     tags:
@@ -185,8 +191,8 @@ jobs:
           tag_name: ${{ steps.files.outputs.tag }}
           name: ${{ steps.files.outputs.tag }}
           body_path: dist/notes.md
-          prerelease: ${{ github.event_name == 'workflow_dispatch' }}
-          make_latest: ${{ github.event_name == 'push' && 'true' || 'false' }}
+          prerelease: ${{ github.ref_type != 'tag' }}
+          make_latest: ${{ github.ref_type == 'tag' && 'true' || 'false' }}
           fail_on_unmatched_files: true
           files: |
             dist/*.apk

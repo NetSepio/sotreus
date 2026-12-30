@@ -60,15 +60,15 @@ object MeshText {
 
     fun fits(text: String): Boolean = bytes(text) in 1..MAX_BYTES
 
-    /** The longest prefix of [text] that fits, never splitting a character. */
-    fun clip(text: String): String {
-        if (bytes(text) <= MAX_BYTES) return text
+    /** The longest prefix of [text] within [maxBytes], never splitting a character. */
+    fun clip(text: String, maxBytes: Int = MAX_BYTES): String {
+        if (bytes(text) <= maxBytes) return text
         var end = 0
         var used = 0
         while (end < text.length) {
             val step = if (text[end].isHighSurrogate() && end + 1 < text.length && text[end + 1].isLowSurrogate()) 2 else 1
             val n = text.substring(end, end + step).encodeToByteArray().size
-            if (used + n > MAX_BYTES) break
+            if (used + n > maxBytes) break
             used += n
             end += step
         }

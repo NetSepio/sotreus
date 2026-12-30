@@ -26,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -108,12 +107,17 @@ internal class ConversationViewModel @Inject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ConversationUi(conversation))
 
+    private val onScreen = MutableStateFlow(false)
+
     init {
         // Read while open: new messages here raise no notification and count as read.
-        viewModelScope.launch { state.map { it.messages.size }.distinctUntilChanged().collect { mesh.markRead(conversation) } }
+        viewModelScope.launch {
+            combine(onScreen, state.map { it.messages.size }.distinctUntilChanged()) { shown, _ -> shown }.collect { shown -> if (shown) mesh.markRead(conversation) }
+        }
     }
 
     fun opened(open: Boolean) {
+        onScreen.value = open
         mesh.openConversation = if (open) conversation else mesh.openConversation.takeIf { it != conversation }
     }
 
@@ -138,9 +142,10 @@ internal class ConversationViewModel @Inject constructor(
 @Composable
 internal fun ConversationScreen(onBack: () -> Unit, onNode: (Long) -> Unit, vm: ConversationViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
-    DisposableEffect(Unit) {
+    // On screen, not merely open: with the phone locked or another app in front, a new message notifies.
+    androidx.lifecycle.compose.LifecycleStartEffect(Unit) {
         vm.opened(true)
-        onDispose { vm.opened(false) }
+        onStopOrDispose { vm.opened(false) }
     }
     ConversationContent(
         state, onBack, onNode,

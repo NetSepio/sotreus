@@ -180,9 +180,26 @@
     <string name="heat_weak">Weak</string>
     <string name="heat_strong">Strong</string>
     <string name="export_format_atak">ATAK data package</string>
+    <!-- Awareness | Mesh for the paired Edge (Now, Mesh, Edge screen) -->
+    <string name="edge_mode_a11y">Edge mode</string>
+    <string name="edge_mode_awareness">Awareness</string>
+    <string name="edge_mode_mesh">Mesh</string>
+    <string name="edge_mode_to_mesh_title">Switch to Mesh?</string>
+    <string name="edge_mode_to_mesh_body">Your Edge restarts (about 15 s) and stops listening for devices until you switch back. While it is connected, Mesh takes the place of Now.</string>
+    <string name="edge_mode_to_mesh">Switch to Mesh</string>
+    <string name="edge_mode_to_awareness_title">Switch to Awareness?</string>
+    <string name="edge_mode_to_awareness_body">Your Edge restarts (about 15 s) and listens for devices again. Its mesh is off until you switch back.</string>
+    <string name="edge_mode_to_awareness">Switch to Awareness</string>
+    <string name="edge_mode_cancel">Cancel</string>
+    <!-- SOS on Mesh; Now only leads back to one that is on -->
+    <string name="sos_set_up">Set up SOS</string>
+    <string name="sos_hold">Hold to send SOS</string>
+    <string name="sos_open">SOS on · Open</string>
     <!-- Map pickers without the internet -->
     <string name="map_off_kicker">Street maps are off</string>
     <string name="map_off_body">Nothing is loaded from the internet. Set the point another way, or load the street map for this screen.</string>
     <string name="map_off_load">Load the street map</string>
+    <string name="map_streets_off_body">The map shows a plain grid. Street maps load from OpenFreeMap, which sees your IP address and the area shown. This turns them on for every map. You can change it in Settings › Field tools.</string>
+    <string name="map_streets_turn_on">Turn on street maps</string>
     <string name="map_offline_area_note">Shows the street area downloaded in Field tools. Outside it the map is blank.</string>
 </resources>

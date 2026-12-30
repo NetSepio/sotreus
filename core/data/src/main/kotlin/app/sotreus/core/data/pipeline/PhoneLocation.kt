@@ -45,6 +45,18 @@ class PhoneLocation @Inject constructor(
     /** The latest fix if it was taken at most [maxAgeMs] before [now]. An older fix is never passed off as current. */
     fun fresh(now: Long, maxAgeMs: Long = FRESH_MS): LocationSource.Fix? = _latest.value?.takeIf { !it.mock && now - it.atMs in 0..maxAgeMs }
 
+    /**
+     * The best place there is for an SOS: this minute's fix, else a new one within [timeoutMs], else the
+     * last one known, up to a day old. Its age is said in the message, so an old fix is never passed
+     * off as current. Null without any.
+     */
+    suspend fun bestNow(timeoutMs: Long): LocationSource.Fix? {
+        fresh(System.currentTimeMillis())?.let { return it }
+        if (canLocate()) source.freshFix(timeoutMs)?.takeIf { !it.mock }?.let { fix -> accept(fix); return fix }
+        val now = System.currentTimeMillis()
+        return listOfNotNull(_latest.value, source.lastKnown()).filter { !it.mock && now - it.atMs in 0..LAST_KNOWN_MAX_AGE_MS }.maxByOrNull { it.atMs }
+    }
+
     /** A short in-memory buffer matches a radio measurement to when it was actually taken. */
     fun at(observedAtMs: Long): LocationSource.Fix? = synchronized(history) {
         history.filter { it.atMs <= observedAtMs + 2_000 && abs(it.atMs - observedAtMs) <= 20_000 }
@@ -132,6 +144,7 @@ class PhoneLocation @Inject constructor(
         /** A fix this recent is "now": anchors a hand pick and tags observations with a plus code. */
         const val FRESH_MS = 60_000L
         private const val REUSE_MS = 15_000L
+        private const val LAST_KNOWN_MAX_AGE_MS = 24 * 60 * 60_000L
         private const val RESOLVE_MAX_AGE_MS = 2 * 60_000L
         private const val START_TIMEOUT_MS = 10_000L
         private const val UPDATE_INTERVAL_MS = 10_000L

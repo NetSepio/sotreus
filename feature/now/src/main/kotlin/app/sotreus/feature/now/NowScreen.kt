@@ -90,6 +90,8 @@ internal fun NowScreen(navigate: (Any) -> Unit, vm: NowViewModel = hiltViewModel
     val state by vm.state.collectAsStateWithLifecycle()
     val locationFailed by vm.locationFailed.collectAsStateWithLifecycle()
     val meshOpen by vm.meshOpen.collectAsStateWithLifecycle()
+    val modeError by vm.modeError.collectAsStateWithLifecycle()
+    val sosOn by vm.sosOn.collectAsStateWithLifecycle()
     var picker by remember { mutableStateOf(false) }
     androidx.lifecycle.compose.LifecycleStartEffect(Unit) {
         vm.edgeLiveVisible(true)
@@ -128,6 +130,10 @@ internal fun NowScreen(navigate: (Any) -> Unit, vm: NowViewModel = hiltViewModel
         onAllowNotifications = notify.request,
         onNotNowNotifications = vm::dismissNotifyAsk,
         meshOpen = meshOpen,
+        onMode = { vm.setMeshMode(it) },
+        modeError = modeError,
+        sosOn = sosOn,
+        onSos = { navigate(app.sotreus.core.navigation.SosRoute) },
         onOpenMesh = { navigate(app.sotreus.core.navigation.MeshRoute) },
     )
     // Automatic places: asked once (docs/plans/auto-places.md), switchable in Privacy & retention.
@@ -170,13 +176,23 @@ internal fun NowContent(
     askNotifications: Boolean = false,
     onAllowNotifications: () -> Unit = {},
     onNotNowNotifications: () -> Unit = {},
-    meshOpen: Boolean = false,
+    meshOpen: MeshOpen = MeshOpen.NONE,
     onOpenMesh: () -> Unit = {},
+    onMode: (mesh: Boolean) -> Unit = {},
+    modeError: String? = null,
+    sosOn: Boolean = false,
+    onSos: () -> Unit = {},
 ) {
     val snap = state.snapshot
     val edge = state.edge
     ScreenColumn(top = SotreusTheme.spacing.screenH) {
         Header(state, onPlace, onRoute)
+        // The same place as on the Mesh tab, so either leads to the other.
+        if (edge != null && edge.connected && edge.info?.caps?.meshtasticMode == true) {
+            edge.status?.let { st -> app.sotreus.core.ui.EdgeModeToggle(st.mode == app.sotreus.edge.protocol.EdgeMode.MESH, onMode) }
+        }
+        modeError?.let { WarningBanner(it) }
+        if (sosOn) app.sotreus.core.ui.PrimaryButton(stringResource(app.sotreus.core.ui.R.string.sos_open), onSos)
         snap.lowBatteryPct?.let { CaveatBox(stringResource(R.string.now_radio_conditions), stringResource(R.string.now_low_battery, it)) }
         snap.conditionNotes.forEach { note -> CaveatBox(stringResource(R.string.now_radio_conditions), note) }
         if (snap.conditionNotes.any { it.contains("flood", true) }) GhostButton(stringResource(R.string.now_hide_burst), onHideBurst)
@@ -191,8 +207,9 @@ internal fun NowContent(
         }
         if (state.settings.simulatedRadios) WarningBanner(stringResource(R.string.now_simulated_banner))
         if (edge != null) EdgeLinkBanner(edge, snap.atMs, onUsePhone, onPairAgain)
-        if (meshOpen) {
-            WarningBanner(stringResource(R.string.now_mesh_banner))
+        if (meshOpen != MeshOpen.NONE) {
+            // With the Edge as the source, the banner above already says where it is.
+            if (edge == null) WarningBanner(stringResource(if (meshOpen == MeshOpen.LIVE) R.string.now_mesh_banner else R.string.now_mesh_banner_away))
             GhostButton(stringResource(R.string.now_open_mesh), onOpenMesh)
         }
         if (askNotifications) EdgeNotifyAsk(onAllowNotifications, onNotNowNotifications)

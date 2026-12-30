@@ -90,6 +90,7 @@ fun SignalHeatMap(
     LaunchedEffect(map, streets, background) {
         map?.let { target ->
             target.setStyle(mapStyle(if (streets) background else MapBackground.NONE, c.ink)) {
+                if (streets) it.readableStreets(c)
                 it.addSource(GeoJsonSource("uncertainty", FeatureCollection.fromFeatures(emptyArray())))
                 it.addSource(GeoJsonSource("here", FeatureCollection.fromFeatures(emptyArray())))
                 it.addSource(GeoJsonSource("hot", FeatureCollection.fromFeatures(emptyArray())))

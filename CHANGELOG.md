@@ -2,6 +2,43 @@
 
 All notable changes to Sotreus Android. Versions follow `versionName` in `app/build.gradle.kts`.
 
+## 1.3.4 — 2026-12-31
+
+### Added
+
+- SOS in Mesh mode. Hold the button on Mesh, then a five second countdown with a large
+  Cancel sends `SOS`, your note and this phone's exact location to the favourite nodes and channels
+  you chose. It shows sent, delivered or failed for each, repeats at a limited rate until someone
+  replies or you stop it, and ends with “I'm safe”. It alerts people on your mesh. It does not
+  contact emergency services.
+- When an SOS can't be sent, Sotreus says why at once: no Edge connected, Edge in Awareness mode
+  (with a switch that sends once it reconnects), or the Edge's own error.
+- While an SOS is on, Now leads back to it if your Edge drops out of reach or leaves Mesh mode.
+- An SOS from someone else has its own high-importance notification channel.
+- A test that runs the same steps and sends nothing.
+- Switch between Awareness and Mesh from Now and Mesh, as well as from the Edge screen.
+- Frequency slot in Mesh settings: Automatic or a number, with its frequency. It says when your Edge
+  is away from the usual slot for its preset.
+
+### Fixed
+
+- Mesh takes the first tab only while your Edge is connected in Mesh mode. When it is out of reach,
+  Now comes back after 30 seconds and stored messages stay one tap away.
+- The Long Moderate main channel is called LongMod, as on your Edge and in Meshtastic.
+- A mesh message now notifies when its conversation is open but the phone is locked or another app
+  is in front.
+- Sotreus no longer closes when you tap the tab you are already on, or otherwise re-open the same
+  screen, while its map is showing.
+- The Mesh map is no longer an empty dark panel while street maps are off. It shows a grid with a
+  scale bar, says that streets are off and can turn them on. Street maps stay off until you do.
+- Street maps are easier to read. Roads, water and names stand out from the dark background on
+  every map.
+
+### Changed
+
+- Android version code 13. No Room schema change. Adds the wake lock permission, which keeps an SOS
+  going while the phone is locked.
+
 ## 1.3.3 — 2026-12-20
 
 ### Added

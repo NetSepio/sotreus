@@ -169,5 +169,6 @@
     <string name="edge_notify_not_now">Not now</string>
     <!-- V3: this phone senses while the Edge is in Mesh mode (HANDOFF_V3_MESH.md §2.1) -->
     <string name="now_mesh_banner">Your Edge is in Mesh mode.</string>
+    <string name="now_mesh_banner_away">Your Edge is out of reach. It was last in Mesh mode.</string>
     <string name="now_open_mesh">Open Mesh</string>
 </resources>

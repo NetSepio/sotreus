@@ -40,6 +40,7 @@ import app.sotreus.edge.protocol.mesh.MeshRegions
 import app.sotreus.edge.protocol.mesh.MeshStatus
 import app.sotreus.edge.protocol.mesh.MeshTakUser
 import app.sotreus.edge.protocol.mesh.MeshTraceroute
+import app.sotreus.edge.protocol.mesh.SosText
 import app.sotreus.edge.protocol.obj
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -60,9 +61,11 @@ import javax.inject.Singleton
 /** What the mesh looks like right now. Messages and nodes are read from the database instead. */
 data class MeshLive(
     val deviceId: String? = null,
-    /** The Edge's last known mode is Mesh: Mesh takes Now's tab (HANDOFF_V3_MESH.md §2.1). */
+    /** The Edge's last known mode is Mesh, connected or not. */
     val meshMode: Boolean = false,
     val connected: Boolean = false,
+    /** Connected in Mesh mode, or only just out of reach: Mesh takes Now's tab (HANDOFF_V3_MESH.md §2.1). */
+    val active: Boolean = false,
     /** This Edge's own node number. */
     val selfNum: Long? = null,
     val status: MeshStatus? = null,
@@ -139,6 +142,9 @@ class MeshHub @Inject constructor(
                     refresh()
                 }
             }
+        }
+        scope.launch {
+            _state.map { MeshLink(it.deviceId, it.connected, it.meshMode) }.meshActive(ACTIVE_GRACE_MS).collect { on -> _state.update { it.copy(active = on) } }
         }
         scope.launch {
             combine(_state.map { it.connected && it.meshMode }.distinctUntilChanged(), _state.map { it.config?.position?.mode }.distinctUntilChanged(),
@@ -233,7 +239,9 @@ class MeshHub @Inject constructor(
         when (ev) {
             is EdgeEvent.MeshRx -> {
                 val fresh = MeshRows.store(dao, listOf(MeshRows.fromMessage(id, ev.message, now)))
-                fresh.forEach { m -> if (m.conversation != openConversation && dao.muted(id, m.conversation) != true && !m.reaction) notifier.message(m, nodeName(id, m.fromNode), channelName(m.conversation)) }
+                // An SOS alerts on its own channel, from the message table (SosHub), muted or not.
+                fresh.filterNot { SosText.isSos(it.text) || (it.text == SosText.SAFE && notifier.sosShown(it.fromNode)) }
+                    .forEach { m -> if (m.conversation != openConversation && dao.muted(id, m.conversation) != true && !m.reaction) notifier.message(m, nodeName(id, m.fromNode), channelName(m.conversation)) }
                 if (ev.message.conversation() == openConversation) dao.markRead(id, ev.message.conversation())
             }
             is EdgeEvent.MeshTx -> MeshRows.advanceDelivery(dao, id, ev.packetId, deliveryOf(id, ev.packetId), ev.delivery, ev.reason)
@@ -254,7 +262,8 @@ class MeshHub @Inject constructor(
 
     private suspend fun nodeName(deviceId: String, num: Long): String? = dao.node(deviceId, num)?.let { it.shortName ?: it.longName }
 
-    private fun channelName(conversation: String): String? {
+    /** "Team" for a channel conversation; null for a direct one. */
+    internal fun channelName(conversation: String): String? {
         val ch = MeshRows.channelOf(conversation) ?: return null
         val cfg = _state.value.config
         return cfg?.channels?.getOrNull(ch)?.displayName(ch, cfg.preset) ?: "Channel $ch"
@@ -270,6 +279,14 @@ class MeshHub @Inject constructor(
         val id = _state.value.deviceId ?: return Result.failure(EdgeRequestException("No Edge is paired"))
         return runCatching { edge.withLink { block(it, id) } ?: throw EdgeRequestException("Connect to your Edge to send") }
     }
+
+    /** The mesh status and configuration as the Edge has them now, or null when it cannot be reached. */
+    internal suspend fun readStatus(): MeshStatus? = onLink { l, _ ->
+        l.meshStatus().also { st -> _state.update { it.copy(status = st, statusAtMs = System.currentTimeMillis()) } }
+    }.getOrNull()
+
+    internal suspend fun readConfig(): MeshConfig? = onLink { l, _ -> MeshConfig.parse(l.config().raw.obj("mesh")) }.getOrNull()
+        ?.also { cfg -> _state.update { it.copy(config = cfg) } }
 
     /** Sends a message to [conversation]. Stored at once as Sent; `mesh_tx` events move it on. */
     suspend fun send(conversation: String, text: String, replyId: Long? = null, reaction: Boolean = false): Result<Long> = onLink { l, id ->
@@ -437,5 +454,7 @@ class MeshHub @Inject constructor(
         const val DEFAULT_INTERVAL_S = 900L
         /** Longer than the Edge's 2.5 s between reporting a new mode and restarting into it. */
         const val REFRESH_SETTLE_MS = 3_500L
+        /** How long Mesh keeps the first tab after the link drops: longer than a restart (about 15 s). */
+        const val ACTIVE_GRACE_MS = 30_000L
     }
 }

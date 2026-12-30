@@ -11,6 +11,8 @@
     <!-- Mesh mode only: this phone's location handed to the mesh while Sotreus is closed (HANDOFF_V3_MESH.md §3.1). -->
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <!-- An SOS repeats on time with the screen off (HANDOFF_V3_MESH.md §6). -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application>
         <!-- Runs only while a Journey or Sit is active; always shows a notification. -->

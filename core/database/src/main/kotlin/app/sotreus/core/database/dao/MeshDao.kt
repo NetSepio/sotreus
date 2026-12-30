@@ -26,6 +26,9 @@ data class MeshConversationRow(
     val unread: Int,
 )
 
+/** How far a sent message got. */
+data class MeshDeliveryRow(@androidx.room.ColumnInfo(name = "packet_id") val packetId: Long, val delivery: String?)
+
 /** Each conversation's newest message (reactions aside) and its unread count, newest first. */
 internal const val MESH_CONVERSATIONS_SQL = """SELECT m.conversation AS conversation, m.channel AS channel, m.text AS lastText, m.outgoing AS lastOutgoing,
                   m.from_node AS lastFrom, m.to_node AS lastToNode, m.at_ms AS lastAtMs, m.delivery AS lastDelivery, m.pki AS lastPki,
@@ -74,6 +77,23 @@ interface MeshDao {
 
     @Query("SELECT COUNT(*) FROM mesh_messages WHERE device_id = :deviceId AND read = 0 AND outgoing = 0")
     fun observeUnread(deviceId: String): Flow<Int>
+
+    // ---- SOS (HANDOFF_V3_MESH.md §6) ---------------------------------------------------------------
+
+    /** The newest stored message. Rows only grow, so "after this row" means "since now", whatever the clocks say. */
+    @Query("SELECT COALESCE(MAX(rowid), 0) FROM mesh_messages")
+    suspend fun lastMessageRow(): Long
+
+    /** Messages received after [afterRow], whichever way they came (event, `mesh_messages`, record). */
+    @Query("SELECT * FROM mesh_messages WHERE outgoing = 0 AND rowid > :afterRow ORDER BY rowid")
+    fun observeReceivedAfter(afterRow: Long): Flow<List<MeshMessageEntity>>
+
+    /** The same, only texts that may be an SOS or its end; the caller decides. */
+    @Query("SELECT * FROM mesh_messages WHERE outgoing = 0 AND rowid > :afterRow AND text LIKE '%SOS%' ORDER BY rowid")
+    fun observeSosAfter(afterRow: Long): Flow<List<MeshMessageEntity>>
+
+    @Query("SELECT packet_id, delivery FROM mesh_messages WHERE device_id = :deviceId AND outgoing = 1 AND packet_id IN (:packetIds)")
+    fun observeDeliveries(deviceId: String, packetIds: List<Long>): Flow<List<MeshDeliveryRow>>
 
     // ---- Nodes -----------------------------------------------------------------------------------
 
