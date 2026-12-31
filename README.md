@@ -156,6 +156,14 @@ git tag -a v1.4.0 -m "Sotreus 1.4.0" && git push origin v1.4.0
 A `v*` tag runs `.github/workflows/release.yml` and publishes
 `Sotreus-<version>-generic.apk`, `Sotreus-<version>-solana-mobile.apk`, and
 `Sotreus-<version>-generic.aab`. A manual run on a branch publishes a prerelease tagged `ci-<short sha>`.
+
+The release also carries `Sotreus-<version>-native-debug-symbols.zip`, the debug symbols for the map
+library. After uploading the bundle to the Play Console, open Test and release › Latest releases and
+bundles, pick the version code, and add the zip under Downloads › Assets. The library ships without
+symbols, so `tools/release/map_symbols.py` downloads the set MapLibre publishes and checks that its
+build IDs match the bundle. If that fails, the release goes out without the zip and the run shows a
+warning.
+
 Add Actions secrets `GENERIC_KEYSTORE_BASE64`, `GENERIC_STORE_PASSWORD`, `GENERIC_KEY_ALIAS`,
 `GENERIC_KEY_PASSWORD`, `SOLANA_MOBILE_KEYSTORE_BASE64`, `SOLANA_MOBILE_STORE_PASSWORD`,
 `SOLANA_MOBILE_KEY_ALIAS`, and `SOLANA_MOBILE_KEY_PASSWORD`. Encode a keystore with
