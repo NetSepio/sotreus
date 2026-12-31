@@ -154,6 +154,18 @@ jobs:
             exit 1
           fi
 
+      # The map library ships without debug symbols; MapLibre publishes them beside each release.
+      # They only make native crashes readable in Play, so a failed download never stops a release.
+      - name: Fetch debug symbols for the map library
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/release/map_symbols.py \
+            --app app/build/outputs/bundle/genericRelease/app-generic-release.aab \
+            --output "$RUNNER_TEMP/native-debug-symbols.zip"
+
       - name: Collect release files
         id: files
         run: |
@@ -165,6 +177,13 @@ jobs:
           cp app/build/outputs/bundle/genericRelease/app-generic-release.aab "dist/Sotreus-${version}-generic.aab"
           # R8 mappings decode crash stack traces from these exact builds; a rebuild may not match.
           (cd app/build/outputs/mapping && zip -qr "$GITHUB_WORKSPACE/dist/Sotreus-${version}-mapping.zip" genericRelease/mapping.txt solanaMobileRelease/mapping.txt)
+          symbols_note=""
+          if [ -f "$RUNNER_TEMP/native-debug-symbols.zip" ]; then
+            mv "$RUNNER_TEMP/native-debug-symbols.zip" "dist/Sotreus-${version}-native-debug-symbols.zip"
+            symbols_note="- \`Sotreus-${version}-native-debug-symbols.zip\` — debug symbols for the map library. Upload to the Play Console beside the bundle."
+          else
+            echo "::warning title=No map symbols::The release has no native debug symbols. See the step that fetches them."
+          fi
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
             tag="$GITHUB_REF_NAME"
           else
@@ -177,6 +196,7 @@ jobs:
           - \`Sotreus-${version}-solana-mobile.apk\` — Solana Mobile phones, and the file to submit to the dApp Store.
           - \`Sotreus-${version}-generic.aab\` — upload to the Play Console.
           - \`Sotreus-${version}-mapping.zip\` — R8 mappings for both flavors, to decode crash stack traces.
+          ${symbols_note}
 
           Both APKs use \`com.sotreus.app\` with different certificates. Install one.
           EOF
